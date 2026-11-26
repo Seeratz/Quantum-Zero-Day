@@ -23,8 +23,8 @@ The work has 4 phases:
 | 0 | Set up tools and check they work | ✅ Done |
 | 1 | Build Grover's search and measure the "healthy" baseline | ✅ Done |
 | 2 | Attack it: insert twists and measure the damage | ✅ Done |
-| 3 | Detector: catch attacks from measurement results only | 🟡 Code written, **not run yet** |
-| 4 | Final package: report, demo, poster | ⬜ To do |
+| 3 | Detector: catch attacks from measurement results only | ✅ Done |
+| 4 | Final package: report, demo, poster | ⬜ To do (see section 6) |
 
 ---
 
@@ -78,7 +78,7 @@ Always run from the main project folder, in this order:
 python smoke_test.py                 # Phase 0: setup check (seconds)
 python scripts/phase1_baselines.py   # Phase 1: about 30 s
 python scripts/phase2_attacks.py     # Phase 2: about 1 min
-python scripts/phase3_detection.py   # Phase 3: about 1 min
+python scripts/phase3_detection.py   # Phase 3: about 30 s
 ```
 
 Each script saves its numbers (CSV files) and plots (PNG files) to `results/phaseN/`.

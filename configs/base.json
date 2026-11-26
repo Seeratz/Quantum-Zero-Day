@@ -59,8 +59,8 @@
       4096
     ],
     "target_fpr": 0.05,
-    "calib_batches": 2000,
-    "test_batches": 2000,
+    "calib_batches": 10000,
+    "test_batches": 5000,
     "attack_batches": 1000,
     "random_locations": 25,
     "batches_per_random_location": 40,
