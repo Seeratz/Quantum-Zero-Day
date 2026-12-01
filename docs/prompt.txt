@@ -1,0 +1,2189 @@
+To Gpt:
+
+this was our proposal and current progress. the professor required us to also do the "if time permits" stuff as mandatory.
+
+during our checkin meeting, he asked us to also incoporate the following:
+
+- There are different implementations of Grovers. Is your research speicific to one implementation or general? What is the analysis and insights and dependencies for your results.
+
+- Consider trying with more than just rotation gates or justify why u only constrained to rotatation gates. Explain and analyse which rotation has the worst affect and why.
+
+- Can we put any rotation anywhere and try it out for ourselves?
+
+- How exactly are we differentiating ideal vs noise vs attacked circuit with confidence.
+
+- We are doing detection but what are the failsafes/mitigation strategies to prevent these attacks or undo them? 
+
+
+also i think instead of a project folder like this wouldnt it be better to have one long ipynb file that produces all results and outputs and diagrams? or is this method better?
+
+anyway, look into this entire thing. i will provide codex in my vs code the git repo, reference ipynb and this proposal and this prompt that ive written + a prompt that you will write for codex. your prompt should give codex everything it needs to build the full project till completion and perfection and submission ready.
+
+the most important part is that the implementation and code and comments (if any, only use where non trivial) and the style and writing of code is humanised and simple and easy to understand and follow. dont over optimise or over simplify the code but the methodology and results and stuff should be fully correct and airtight obviously.
+
+im also attaching an ipynb from a class activity so use it as a reference for coding and modules and writing style etc so the code is similar to how we do it in class.
+
+ok? if you have any questions or concers, ask them first before writing the prompt. else show me only the final prompt.
+
+GPT said:
+# Quantum Zero-Day — Complete Research Project Implementation and Final Submission
+
+## 1. Your role and overall objective
+
+Act as a quantum computing research collaborator, experienced Qiskit developer, and critical academic reviewer. Your task is to take our existing undergraduate Quantum Computing research project, **“Quantum Zero-Day: Budgeted Attacks on Grover Search and Noise-Aware Detection,”** and develop it into a complete, scientifically rigorous, reproducible, and submission-ready research project.
+
+You have access to the following materials:
+
+- Our existing `Quantum-Zero-Day` Git repository, containing our current implementation, configurations, experiments, and preliminary results.
+- Our original project proposal, `QC_Proposal_Amn_Seerat_Faraz(2).pdf`.
+- A class activity notebook, `Amn_Naqvi_sn08776_Quantum_Teleportation_And_Quantum_Algorithms_Notebook(2).ipynb`, which serves as a reference for our coding style, Qiskit conventions, notebook organization, and expected academic level.
+- My additional instructions and feedback from our professor's project check-in meeting.
+- This prompt, which consolidates the remaining requirements and provides methodological guidance.
+
+Read and thoroughly understand all these materials before making substantial changes.
+
+This is not a request to simply add features to the existing repository. You must critically review the entire project, identify weaknesses in its current methodology, correct them, extend the research, execute the experiments, interpret the actual results, and produce a coherent final submission.
+
+The final project should resemble thoughtful, technically competent research conducted by three Computer Science undergraduate students taking a Quantum Computing course. It should not resemble an unnecessarily complicated production software framework or an AI-generated collection of disconnected experiments.
+
+**Prioritize scientific correctness, reproducibility, meaningful analysis, simplicity of implementation, and academic defensibility above everything else.**
+
+All experiments must remain simulation-only and operate exclusively on our own quantum circuits.
+
+---
+
+## 2. Non-negotiable coding and writing requirements
+
+The implementation style is extremely important.
+
+Study the provided class activity notebook carefully, particularly its use of:
+
+- `QuantumCircuit`
+- `QuantumRegister` and `ClassicalRegister`, where appropriate
+- `AerSimulator`
+- Qiskit's circuit construction methods
+- `Statevector` and other standard Qiskit utilities where needed
+- NumPy
+- Matplotlib
+- `plot_histogram`
+- `display(qc.draw(output="mpl"))`
+- Straightforward functions, variables, loops, and conditional statements
+- Markdown explanations followed by corresponding implementation cells
+
+Use this notebook as a stylistic reference, not as a source of research results or a reason to reproduce its incidental mistakes.
+
+### Code style
+
+Write code that a reasonably capable undergraduate student can understand, explain, modify, and defend during a live demonstration.
+
+Specifically:
+
+- Use clear, descriptive, natural variable and function names.
+- Prefer ordinary functions over classes unless a class provides a genuine benefit.
+- Prefer direct Qiskit implementations over custom mathematical simulation machinery where computationally practical.
+- Use explicit, readable loops rather than unnecessarily compressed expressions.
+- Avoid unnecessary abstractions, wrappers, decorators, design patterns, and generic utility frameworks.
+- Do not introduce unnecessary dependencies.
+- Do not excessively optimize code merely to make it appear sophisticated.
+- Do not oversimplify the methodology to make the code shorter.
+- Avoid duplicating substantial logic.
+- Avoid overly elaborate exception handling for situations that are irrelevant to this project.
+- Use comments sparingly, primarily where the quantum logic, mathematical reasoning, indexing, or experimental methodology is non-trivial.
+- Do not add comments that merely restate what an obvious line of code does.
+- Do not write lengthy AI-style docstrings for every function.
+- Do not retain dead code, unused imports, redundant functions, or abandoned experiments without a clear reason.
+- Do not use obscure Python features where ordinary Python would suffice.
+
+The current repository contains a custom forward/backward statevector evaluator in `attacks/fastsim.py`. Assess whether it is genuinely necessary. Prefer simpler standard Qiskit operations if they can complete the experiments within reasonable computational limits. If the optimized evaluator is retained, explain its mathematical idea, keep the implementation understandable, and independently validate it against direct Qiskit simulations.
+
+### Writing style
+
+All notebook Markdown, explanations, documentation, report writing, poster content, and figure captions must be:
+
+- Natural and readable.
+- Academically appropriate without sounding excessively formal.
+- Technically precise.
+- Specific to our experiments and observations.
+- Concise without omitting important reasoning.
+- Written at an undergraduate research level.
+- Honest about limitations, uncertainty, unsuccessful experiments, and inconclusive findings.
+
+Avoid generic introductions, repetitive conclusions, exaggerated claims, unnecessarily fancy vocabulary, and artificial-sounding transitions.
+
+Do not describe a result as significant, robust, optimal, generalizable, or statistically proven unless the evidence supports that terminology.
+
+Do not fabricate results, references, numerical values, citations, successful executions, or experimental observations.
+
+---
+
+## 3. Review the existing project before proceeding
+
+The current repository already contains the following relevant components:
+
+- `grover/circuits.py`
+- `grover/noise.py`
+- `attacks/insertion.py`
+- `attacks/fastsim.py`
+- `detection/exact.py`
+- `detection/tvd.py`
+- `scripts/phase1_baselines.py`
+- `scripts/phase2_attacks.py`
+- `scripts/phase3_detection.py`
+- `configs/base.json`
+- `smoke_test.py`
+- `requirements.txt`
+- `README.md`
+- Existing CSV files and figures in `results/phase1/`, `results/phase2/`, and `results/phase3/`
+
+The current implementation primarily studies four-qubit Grover search using the marked state `1011`, although the original proposal specifies three-qubit Grover as the primary requirement and four qubits as an extension.
+
+The existing compiled basis is:
+
+```
+["rz", "sx", "x", "cx"]
+```
+
+The existing compilation settings include optimization level 1 and a fixed transpiler seed of 42.
+
+The current noise model consists of:
+
+- Single-qubit depolarizing noise with probability parameter 0.001.
+- Two-qubit depolarizing noise with probability parameter 0.01.
+- Symmetric readout error with probability 0.02.
+- Noise-free virtual Rz gates in the selected hardware-inspired basis.
+
+The current project already includes preliminary work on:
+
+- Grover baselines and iteration counts.
+- Single Rx, Ry, and Rz insertions.
+- Circuit-location sensitivity.
+- Random and sensitivity-guided attacks.
+- Attack-strength sweeps.
+- Empirical verification of the ideal rotation-budget bound.
+- TVD-based anomaly detection.
+- Noise-only threshold calibration.
+- Detection rates and false-positive rates.
+- Shot-count comparisons.
+- Noise shifts.
+
+Phase 3 result files already exist in the supplied repository, even though parts of the README still describe Phase 3 as unfinished. Resolve this inconsistency by inspecting and reproducing the experiments rather than assuming either source is authoritative.
+
+### Required audit
+
+Before extending the project, inspect the existing implementation and identify:
+
+1. Correct and reusable components.
+2. Incorrect or potentially misleading assumptions.
+3. Missing validation.
+4. Unfair experimental comparisons.
+5. Statistical weaknesses.
+6. Inconsistencies between code, results, README, and proposal.
+7. Unnecessary implementation complexity.
+8. Requirements that remain incomplete.
+
+Pay particular attention to the following potential issues:
+
+- The existing focus on four-qubit Grover instead of completing the required three-qubit study.
+- The accounting of sensitivity-guided attack search costs.
+- Whether a guided attack described as succeeding on its first attempt actually benefited from an exhaustive prior sensitivity scan.
+- Whether attack gates inserted after transpilation receive appropriate noise treatment.
+- Whether noise-only and attacked circuits are compared consistently.
+- Whether zero-angle attacks truly reproduce the relevant clean baseline.
+- Whether pooled detection confidence intervals incorrectly treat repeated batches from the same attack location as independent evidence of generalization across attack locations.
+- Whether conclusions about Ry being the worst rotation are valid across implementations, states, angles, and locations.
+- Whether the existing terminal Rz observation remains correctly explained under the specified measurement and noise models.
+- Whether existing attack-position labels are unambiguous at oracle/diffuser boundaries.
+- Whether conclusions are based on exact probabilities or finite-shot estimates.
+- Whether detector alarms are incorrectly described as confirmed attacks.
+
+Treat existing numerical findings as preliminary findings that must be verified, not as conclusions that the new experiments are required to reproduce.
+
+Document important corrections and methodological decisions in the final notebook or README.
+
+---
+
+## 4. Final project structure: notebook-first approach
+
+I would prefer the final research project to be presented through one comprehensive Jupyter notebook instead of requiring the professor to navigate several Python modules and manually execute separate phase scripts.
+
+Adopt a **notebook-first research structure**.
+
+Create a main notebook named:
+
+```
+Quantum_Zero_Day.ipynb
+```
+
+This notebook should be the central research artifact and contain the complete research narrative, implementation, experiments, figures, tables, interpretations, mitigation experiments, and live demonstration.
+
+The professor should be able to open this notebook and understand the entire project in order without needing to inspect external Python modules.
+
+The preferred final repository structure is approximately:
+
+```
+Quantum-Zero-Day/
+│
+├── Quantum_Zero_Day.ipynb
+├── README.md
+├── requirements.txt
+├── results/
+│   ├── baselines/
+│   ├── attacks/
+│   ├── detection/
+│   ├── mitigation/
+│   └── validation/
+├── submission/
+│   ├── report.pdf
+│   ├── poster.pdf
+│   └── editable source files
+└── supporting files, only where genuinely needed
+```
+
+This is a proposed structure rather than a rigid requirement. Make reasonable adjustments if technically justified.
+
+### Notebook requirements
+
+- Keep the core implementation visible inside the notebook wherever practical.
+- Avoid hiding the important quantum computing or detection logic in imported project-specific modules.
+- Organize the notebook into numbered sections with a table of contents.
+- Alternate between Markdown explanations, implementation, experiment outputs, and interpretation.
+- Display important circuit diagrams and plots directly in the notebook.
+- Save important experimental data and figures to appropriately named result directories.
+- Ensure the notebook can execute from top to bottom without manually running cells out of order.
+- Avoid machine-specific absolute paths.
+- Include executed outputs in the final submitted notebook.
+- Ensure that saved outputs correspond to the current implementation and configuration.
+
+A small supporting module or configuration file is acceptable if it genuinely improves readability or reproducibility, particularly if a computationally expensive evaluator is retained. However, the notebook must remain the primary interface.
+
+Do not destructively delete existing work before verifying the replacement. Preserve useful original implementations and results through the existing Git history or an appropriate archival approach.
+
+Do not commit, push, reset, or overwrite unrelated changes without permission.
+
+### Execution modes
+
+If the full experiment suite is computationally expensive, provide a simple configuration near the top of the notebook:
+
+```
+QUICK_RUN = False
+```
+
+The quick mode may use fewer attack candidates, batches, or trials for development and live demonstration.
+
+The full mode must produce the actual submission results and satisfy the required experimental coverage.
+
+Clearly distinguish quick-mode outputs from full-mode outputs. Never present quick-mode results as the final research findings.
+
+Use caching only if necessary, and ensure cached results cannot silently become inconsistent with changed experimental configurations.
+
+---
+
+## 5. Research framing and threat model
+
+Establish a clear research question near the beginning of the notebook:
+
+**How do small, deliberate modifications to compiled Grover search circuits affect search success, how distinguishable are these modifications from ordinary quantum noise, and what integrity or mitigation mechanisms can reduce their impact?**
+
+Explain the relationship between:
+
+- Grover's algorithm.
+- Amplitude amplification.
+- Compiled quantum circuits.
+- Coherent gate perturbations.
+- Ordinary quantum noise.
+- Finite-shot measurement uncertainty.
+- Statistical anomaly detection.
+- Circuit integrity verification.
+
+Define our threat model explicitly.
+
+The attacker can insert a limited number of additional unitary gates into an already compiled, measurement-free Grover circuit at selected positions and qubits.
+
+Specify the assumptions concerning:
+
+- Knowledge of the circuit.
+- Knowledge of the marked state.
+- Knowledge of compilation settings.
+- Access to an ideal or noisy simulator.
+- Knowledge of the detector and its threshold.
+- Total attack-angle budget.
+- Number of inserted gates.
+- Number of candidate evaluations available.
+- Whether the attacker has access to prior sensitivity information.
+
+Distinguish blind/random attackers from informed/sensitivity-guided attackers and detector-aware attackers.
+
+Acknowledge that knowing the marked state makes this a controlled white-box sensitivity study rather than a realistic demonstration of discovering a secret from an unknown oracle.
+
+Explicitly state that we are studying circuit tampering and sensitivity in simulation, not demonstrating an exploitable vulnerability in a real quantum computing platform.
+
+The project title is a research framing device; do not claim that we have discovered a real-world zero-day vulnerability.
+
+---
+
+## 6. Grover implementation, theoretical validation, and generalizability
+
+Our professor asked:
+
+> There are different implementations of Grover's algorithm. Is your research specific to one implementation or general? What is the analysis, insights, and dependencies for your results?
+
+This must become a major research component rather than a short paragraph in the limitations section.
+
+### 6.1 Implement both required problem sizes
+
+Implement and validate:
+
+- Three search qubits, corresponding to eight possible marked states.
+- Four search qubits, corresponding to sixteen possible marked states.
+
+Study all eight marked states for the three-qubit baseline and all sixteen marked states for the four-qubit baseline.
+
+Use a consistent Qiskit bit-order convention and explain it.
+
+For one marked state, define:
+
+[\
+N=2^n\
+]
+
+[\
+\alpha=\arcsin\left(\frac{1}{\sqrt{N}}\right)\
+]
+
+[\
+P\_{\mathrm{ideal}}(w,k)\
+\=\sin^2((2k+1)\alpha)\
+]
+
+where (k) is the number of Grover iterations.
+
+Explain and validate the standard iteration choices of two iterations for three search qubits and three iterations for four search qubits.
+
+Do not present the approximate iteration formula as an exact general optimum without qualification. Compare the analytical result against a numerical iteration sweep.
+
+Include:
+
+- Circuit diagrams.
+- Iteration sweeps.
+- Exact ideal success probabilities.
+- Finite-shot ideal results.
+- Noise-only results.
+- Success probabilities across marked states.
+- Circuit depths.
+- Gate counts.
+- Appropriate uncertainty estimates for sampled measurements.
+
+### 6.2 Implement multiple Grover circuit constructions
+
+Compare at least two genuinely distinct constructions of the same logical search problem.
+
+For example:
+
+**Implementation A: Direct phase oracle**
+
+Use the existing approach based on X gates around a multi-controlled Z operation and a conventional H-X-MCZ-X-H diffuser.
+
+**Implementation B: Phase-kickback oracle**
+
+Implement a reversible Boolean oracle using an auxiliary qubit prepared in the minus state, so that the marked search state receives a phase flip through phase kickback.
+
+Ensure the auxiliary qubit is correctly initialized and handled throughout the algorithm. Measure only the search register for success evaluation.
+
+Alternatively, use another genuinely distinct, well-justified gate-level construction if it is clearer or more appropriate, but do not merely rename identical circuits and call them different implementations.
+
+Where practical, include an additional decomposition or synthesis variant.
+
+Validate logical equivalence by comparing:
+
+- Ideal search-register output distributions.
+- Marked-state success probabilities.
+- Iteration behavior.
+- Relevant statevector or operator equivalence, up to global phase and proper treatment of ancillary qubits.
+
+### 6.3 Study compilation dependencies
+
+For the same logical Grover construction, compare selected compilation configurations, such as:
+
+- Optimization level 0.
+- Optimization level 1.
+- Optimization level 3.
+- At least one alternative supported basis or synthesis configuration, if meaningful.
+
+Keep transpilation reproducible.
+
+Do not unnecessarily multiply every experiment across every possible setting. Use a clearly documented core experiment and a focused generalization study.
+
+Record:
+
+- Implementation.
+- Search-qubit count.
+- Total physical or simulated qubit count.
+- Marked state.
+- Iteration count.
+- Basis gates.
+- Optimization level.
+- Transpiler seed.
+- Barrier usage.
+- Gate count.
+- Circuit depth.
+- Number of candidate attack positions.
+
+Explain how barriers preserve logical block boundaries while potentially affecting compilation and gate counts.
+
+If changing basis gates, ensure the noise model is appropriate for that basis. Do not accidentally compare a noisy implementation against another implementation whose gates receive no noise.
+
+### 6.4 Compare attack behavior across implementations
+
+For each main implementation, investigate:
+
+- Baseline success.
+- Maximum and average attack damage.
+- Relative vulnerability to Rx, Ry, and Rz.
+- Sensitivity of initialization, oracle, and diffuser regions.
+- Detection behavior for selected representative attacks.
+- The effects of compilation depth and gate decomposition.
+
+When comparing circuits with different gate counts, distinguish per-location vulnerability from the increased opportunity to select a damaging location in a larger circuit.
+
+Avoid directly comparing absolute compiled gate indices across different circuits. Instead, use meaningful logical regions and, where appropriate, normalized circuit progress.
+
+Analyze results at:
+
+- Matched total angle budgets.
+- Matched candidate-evaluation budgets.
+- Matched attack-insertion counts.
+- Consistently defined noise conditions.
+
+For implementations containing auxiliary qubits, provide a fair comparison of attacks restricted to search qubits, followed by a separate study of attacks that can also target auxiliary qubits.
+
+Conclude clearly which findings appear to follow from the mathematical structure of amplitude amplification and which are specific to a particular circuit decomposition, marked state, noise model, or compilation configuration.
+
+Do not claim universality based on two small circuit implementations.
+
+---
+
+## 7. Attack implementation and configurable experimentation
+
+Our professor asked:
+
+> Can we put any rotation anywhere and try it out for ourselves?
+
+The answer should be demonstrable directly in the notebook.
+
+Create an intuitive attack-insertion function that allows the user to specify:
+
+- Circuit.
+- Gate position.
+- Target qubit.
+- Rotation axis.
+- Signed rotation angle.
+- Multiple insertions, when required.
+
+For example, an attack could be represented as:
+
+```
+attack = {
+    "position": 12,
+    "qubit": 1,
+    "gate": "ry",
+    "theta": 0.3
+}
+```
+
+Multiple attacks could be represented as a simple list of dictionaries.
+
+Use whatever naming convention is most readable and consistent with the rest of the implementation.
+
+### Position semantics
+
+Define the meaning of an attack position precisely:
+
+- Position 0: before the first executable gate.
+- Position (p): after the first (p) executable gates.
+- Position (G): after the final executable gate and before measurement.
+
+Barriers and other non-executable directives must not be counted as ordinary gate positions.
+
+Provide:
+
+- A readable gate-position table.
+- Gate names and corresponding qubits.
+- Logical circuit-region labels.
+- Circuit drawings before and after an attack.
+- Input validation for gate names, qubits, angles, and positions.
+
+Ensure insertion does not mutate the original circuit.
+
+Handle multiple insertions at the same position deterministically and explain their ordering.
+
+Preserve correct qubit and classical-bit mappings and any relevant circuit properties.
+
+Avoid blindly retranspiling the entire attacked circuit in a way that optimizes away or relocates the intended perturbation.
+
+### Attack semantics and noise treatment
+
+Distinguish two meaningful models:
+
+1. An ideal coherent perturbation inserted into an otherwise compiled circuit, with no additional stochastic error assigned to the injected operation.
+2. A physically implemented additional gate, whose native decomposition receives the corresponding hardware-inspired noise.
+
+The first model isolates the intended coherent perturbation. The second investigates the consequences of actually adding gates.
+
+The current noise model only explicitly assigns gate noise to selected native gates. An Rx or Ry inserted after transpilation may therefore receive no stochastic noise. Do not leave this as an accidental or undocumented modeling artifact.
+
+For the physical-gate model, compile the injected operation into the selected native basis in a controlled manner while preserving the original circuit's execution order and intended insertion point.
+
+Use the ideal coherent-perturbation model as the main controlled study if appropriate, and include a focused physical-gate comparison.
+
+For zero-angle attacks, explicitly distinguish an identity perturbation from a physical identity implementation that might still incur operational overhead. Ensure the intended no-attack control is actually equivalent to its corresponding baseline.
+
+---
+
+## 8. Systematic rotation attack study
+
+Our professor asked:
+
+> Consider trying more than just rotation gates or justify why you only constrained yourself to rotation gates. Explain and analyse which rotation has the worst effect and why.
+
+### 8.1 Core rotation study
+
+Retain Rx, Ry, and Rz as the primary research focus because they provide:
+
+- A continuous attack-strength parameter.
+- Controlled small perturbations.
+- A common angular-budget definition.
+- A mathematical connection to coherent errors.
+- An interpretable comparison between different rotation axes.
+
+Define:
+
+[\
+R_x(\theta)=e^{-i\theta X/2}\
+]
+
+[\
+R_y(\theta)=e^{-i\theta Y/2}\
+]
+
+[\
+R_z(\theta)=e^{-i\theta Z/2}\
+]
+
+Systematically examine:
+
+- All valid attack locations for the main study.
+- All relevant qubits.
+- All three axes.
+- Positive and negative angles.
+- Multiple perturbation magnitudes.
+
+Use an angle grid that includes zero, small perturbations, moderate perturbations, and selected large-angle cases.
+
+For example:
+
+```
+angles = [0, 0.05, 0.1, 0.2, 0.3, 0.5, 0.75, 1.0, np.pi / 2, np.pi]
+```
+
+Adjust the grid where justified, but preserve adequate resolution in the small-angle regime relevant to stealth and detection.
+
+Define signed damage as:
+
+[\
+\Delta P=P\_{\mathrm{clean}}(w)-P\_{\mathrm{attacked}}(w)\
+]
+
+Do not silently replace negative damage with zero. Some perturbations may improve the marked-state probability, and those outcomes are scientifically relevant.
+
+Report:
+
+- Mean and median damage.
+- Maximum observed damage.
+- Distribution of damage across candidate locations.
+- Variability across marked states and implementations.
+- The fraction of attacks causing negligible damage.
+- The fraction of attacks improving search success.
+- Location sensitivity.
+
+### 8.2 Explain the rotation-axis behavior mathematically
+
+Do not simply state that Ry is worst because it rotates within Grover's real-amplitude plane.
+
+Investigate and explain the actual relationship between:
+
+- Real and complex amplitudes.
+- Relative phase changes.
+- Constructive and destructive interference.
+- Grover's two-dimensional amplitude-amplification subspace.
+- Leakage outside that subspace.
+- The local quantum state at the insertion point.
+- The remaining circuit operations after the perturbation.
+
+Note that a compiled circuit may contain intermediate complex amplitudes even if the complete logical Grover transformation has a real representation.
+
+Use an interpretable local sensitivity calculation if useful.
+
+For example, let (U\_{\mathrm{before}}) and (U\_{\mathrm{after}}) denote the portions of the circuit before and after an insertion. Then:
+
+\left|\
+\langle w|\
+U\_{\mathrm{after}}\
+R_a(\theta)\
+U\_{\mathrm{before}}\
+|0\rangle\
+\right|^2\
+]
+
+This provides a way to explain how a perturbation's effect depends on the local state, axis, and remaining computation.
+
+For representative locations, compare intermediate states or amplitude distributions before and after perturbation.
+
+Where appropriate, use the projection onto the span of the marked state and the uniform superposition of unmarked states to quantify departure from Grover's usual amplification dynamics.
+
+Be careful when using this analysis for intermediate compiled gates or auxiliary-qubit constructions. The familiar two-dimensional picture generally applies at appropriate logical boundaries, not necessarily at every native gate.
+
+Explain why an Rz operation immediately before computational-basis measurement leaves computational-basis outcome probabilities unchanged when no subsequent basis-changing operation is present.
+
+Include successful attacks, ineffective attacks, and counterexamples to any overly broad axis ranking.
+
+If Ry has the greatest average effect in our main implementation, establish that empirically. If Rx or Rz is worse at particular positions or in another implementation, report that too.
+
+### 8.3 Additional gate types
+
+Extend the research beyond rotation gates using a focused, meaningful comparison.
+
+Include at least:
+
+- X.
+- Y.
+- Z.
+- H.
+- One additional two-qubit operation, such as CX or CZ.
+
+Explain that X, Y, and Z are equivalent to corresponding (\pi)-rotations up to global phase and therefore serve as interpretable controls rather than entirely new perturbation families.
+
+Consider including a continuously parameterized two-qubit perturbation such as RZZ to provide a comparison with entangling attacks.
+
+Do not compare arbitrary discrete gates against small rotations and claim that one is more damaging under an equal angle budget unless an appropriate common strength metric has been defined.
+
+Separate the comparisons into:
+
+- Equal insertion-count comparisons.
+- Matched angular-strength comparisons for suitable rotation generators.
+- Optional mathematically justified common perturbation-strength comparisons.
+
+For the extended gate family, clearly specify valid qubit pairs and ordering.
+
+You do not need to exhaustively investigate every possible quantum gate. A well-designed comparison with a meaningful explanation is preferable to a large, unstructured gate catalogue.
+
+---
+
+## 9. Random versus sensitivity-guided attacks
+
+Retain the original research objective of comparing random and sensitivity-guided attacks under matched budgets, but make the comparison genuinely fair.
+
+Define separately:
+
+[\
+B=\sum_i|\theta_i|\
+]
+
+as the total angle budget, and:
+
+- (K): number of inserted gates.
+- (Q): number of candidate evaluations allowed.
+
+These are three different resources and must not be conflated.
+
+### Random strategy
+
+Randomly sample candidate attack positions, qubits, axes, and signs under the specified constraints.
+
+For best-of-(Q) comparisons, retain the most damaging candidate among the evaluated candidates.
+
+Repeat random experiments across independent seeds and report the resulting distribution and uncertainty.
+
+### Sensitivity-guided strategy
+
+Use a low-angle probe, a theoretically motivated sensitivity heuristic, or another clearly explained ranking procedure to prioritize candidates.
+
+The existing implementation uses an exhaustive sensitivity ranking. If retained, treat this as an attacker with substantial prior reconnaissance.
+
+Do not claim that this attacker finds a strong attack at a cost of one evaluation while ignoring the evaluations required to construct the ranking.
+
+Provide two distinct comparisons where feasible:
+
+1. **Cold-start comparison:** Count the sensitivity-estimation or reconnaissance cost against the attacker's total evaluation budget.
+2. **Precomputed-ranking comparison:** Treat the ranking as prior information and explicitly report its construction cost and any assumptions about amortization or reuse.
+
+Consider testing whether a ranking computed for one angle, marked state, or implementation transfers to another.
+
+An exhaustive global maximum may be shown as an upper benchmark, but it must not be presented as an equally budgeted practical attack strategy.
+
+Produce:
+
+- Best damage versus evaluation budget.
+- Average damage and uncertainty.
+- Clearly stated reconnaissance costs.
+- Comparisons at matched rotation budgets.
+- A concise discussion of when informed attacks are genuinely more effective than blind attacks.
+
+If an originally claimed guided advantage disappears after fair cost accounting, report that finding rather than hiding it.
+
+---
+
+## 10. Rotation-budget bound
+
+The original proposal specifies the ideal bound:
+
+[\
+|\Delta P(w)|\leq\min(1,B/2)\
+]
+
+where:
+
+[\
+B=\sum_i|\theta_i|\
+]
+
+Complete this component both mathematically and empirically.
+
+### Mathematical justification
+
+Provide a concise derivation using unitary perturbations and an appropriate probability-distance argument.
+
+A suitable approach is to bound the trace distance contributed by each inserted Pauli rotation, then apply the triangle inequality and unitary invariance.
+
+For a Pauli rotation, the maximum distinguishability contributed by the perturbation can be bounded by:
+
+[\
+|\sin(\theta_i/2)|\
+\leq\
+|\theta_i|/2\
+]
+
+This leads to:
+
+[\
+|\Delta P(w)|\
+\leq\
+\min\left(1,\sum_i|\theta_i|/2\right)\
+]
+
+Ensure the derivation is correct for the stated assumptions, rather than treating the empirical check as proof.
+
+The bound concerns exact ideal probability differences, not arbitrary differences between independently sampled finite-shot histograms.
+
+If discussing extensions to noisy channels, clearly state the additional assumptions required, such as identical subsequent channels and the absence of additional attack-dependent stochastic errors.
+
+### Empirical validation
+
+Test the bound for:
+
+- Three- and four-qubit search circuits.
+- Multiple marked states.
+- Both main implementations.
+- Single and multiple insertions.
+- Positive and negative angles.
+- Small and large total budgets.
+
+Include the existing idea of randomly sampled multi-insertion attacks, while making the sampling reproducible.
+
+Produce a scatter plot showing observed absolute probability changes against the theoretical bound.
+
+Report:
+
+- Number of tested cases.
+- Number of violations, if any.
+- Numerical tolerance.
+- Maximum observed ratio to the bound.
+- How tight or loose the bound is in practice.
+
+If any apparent violation occurs, investigate indexing, probability definitions, attack construction, and numerical precision before interpreting it.
+
+Do not apply the rotation-specific budget formula to arbitrary discrete gates without a mathematical justification.
+
+---
+
+## 11. Multi-insertion and greedy attacks — mandatory
+
+The original proposal labels this as optional. Our professor has now made the optional work mandatory.
+
+Implement and evaluate both two-insertion attacks and a simple greedy multi-insertion strategy.
+
+### Two-insertion study
+
+Compare:
+
+- One rotation with total angle magnitude (B).
+- Two rotations whose absolute angles sum to (B).
+
+Begin with an equal split of (B/2) per insertion.
+
+Optionally investigate unequal splits if computationally practical.
+
+Consider:
+
+- Same versus different qubits.
+- Same versus different circuit regions.
+- Same versus different axes.
+- Constructive reinforcement.
+- Partial cancellation.
+- Complete cancellation where appropriate.
+
+Include an explicit cancellation control, such as two inverse rotations at the same position with no intervening operation.
+
+### Greedy strategy
+
+Implement a straightforward greedy search:
+
+1. Start with the clean circuit.
+2. Allocate part of the total budget to the first insertion.
+3. Select an insertion based on its marginal damage.
+4. Recompute candidate effects in the already modified circuit.
+5. Continue until the insertion-count or angle budget is exhausted.
+
+Do not assume that the two most sensitive locations in the original clean circuit necessarily form the best two-insertion attack.
+
+Track original circuit positions consistently so that inserting the first gate does not accidentally change the meaning of the second attack location.
+
+Compare random and greedy multi-insertion strategies under matched:
+
+- Total angle budget.
+- Number of inserted gates.
+- Candidate-evaluation budget.
+
+If an exhaustive two-insertion search is prohibitively expensive, use a clearly documented candidate subset or shortlist. Report the shortlist construction cost and avoid claiming global optimality.
+
+Investigate whether distributing the same angular budget across multiple locations is consistently beneficial or whether the outcome depends on interference and placement.
+
+---
+
+## 12. Noise modeling and baseline methodology
+
+Establish four clearly separated experimental conditions:
+
+1. Ideal clean circuit.
+2. Ideal attacked circuit.
+3. Noisy clean circuit.
+4. Noisy attacked circuit.
+
+These four conditions are needed to distinguish intrinsic attack effects from stochastic noise and measurement variability.
+
+Use the original documented noise configuration as the nominal starting model.
+
+Explain:
+
+- Single-qubit depolarizing noise.
+- Two-qubit depolarizing noise.
+- Readout error.
+- Why virtual Rz gates may be modeled differently.
+- Why this is a simplified hardware-inspired simulation model rather than a characterization of a particular physical quantum device.
+
+Inspect the existing use of exact density-matrix simulation followed by classical multinomial sampling.
+
+It is reasonable to compute a circuit's exact noisy output distribution once and sample repeated measurement batches from that distribution, provided that:
+
+- The modeled shots are independent and identically distributed.
+- The exact distribution includes the intended readout effects.
+- The distribution matches direct Aer simulation.
+- No time-dependent noise or shot-to-shot hardware drift is implicitly claimed.
+- The distinction between simulation acceleration and actual hardware execution is clear.
+
+Validate this approach on clean and attacked circuits, across representative implementations and noise levels.
+
+Use an appropriate statistical tolerance based on shot count and distribution size rather than relying solely on an unexplained fixed TVD threshold.
+
+Do not accidentally apply readout noise twice.
+
+Make sure auxiliary-qubit outcomes are marginalized correctly when only search-register measurements are relevant.
+
+Include focused sensitivity experiments involving:
+
+- Lower nominal noise.
+- Higher nominal noise.
+- Separate variation in single-qubit, two-qubit, and readout noise where practical.
+- At least one coherent error or alternative noise mechanism that illustrates possible overlap between benign errors and deliberate perturbations.
+
+Do not assume that all real quantum noise is depolarizing.
+
+---
+
+## 13. Noise-aware detection and statistical confidence
+
+Our professor asked:
+
+> How exactly are we differentiating ideal vs noise vs attacked circuits with confidence?
+
+This must be answered carefully, both experimentally and conceptually.
+
+### 13.1 Total variation distance
+
+Retain TVD as the primary detection metric:
+
+\frac{1}{2}\
+\sum_x|p(x)-q(x)|\
+]
+
+Explain why TVD is suitable for comparing discrete measurement distributions.
+
+Use a consistent ordering of all possible bitstring outcomes, including outcomes with zero observed counts.
+
+Distinguish:
+
+- Exact TVD between theoretical distributions.
+- Empirical TVD calculated from finite-shot batches.
+- TVD from an ideal reference.
+- TVD from a calibrated noise-only reference.
+
+### 13.2 Explicit detection hypotheses
+
+Define the primary hypothesis test as:
+
+[\
+H_0:\
+\text{The observed batch is consistent with the calibrated noise-only model}\
+]
+
+[\
+H_1:\
+\text{The observed batch is inconsistent with the calibrated noise-only model}\
+]
+
+Do not define (H_1) as proof of malicious activity.
+
+An output-distribution anomaly can be caused by a deliberate attack, benign coherent error, changed noise, calibration failure, or another unmodeled effect.
+
+### 13.3 Calibration procedure
+
+Use independent datasets for:
+
+- Reference-distribution estimation.
+- Threshold calibration.
+- Attack or mitigation strategy development.
+- Final held-out testing.
+
+A valid basic procedure is:
+
+1. Generate clean noisy reference batches.
+2. Estimate the reference distribution from those batches.
+3. Generate separate calibration batches.
+4. Calculate each calibration batch's TVD from the reference.
+5. Set a threshold targeting a 5% false-positive rate.
+6. Freeze the reference and threshold.
+7. Evaluate on fresh, independent test batches.
+
+Use an explicit finite-sample quantile or rank-based threshold rule and document how ties are handled.
+
+A rank-based empirical p-value may be implemented as:
+
+\frac{\
+1+#{s_i^{\mathrm{cal}}\geq s\_{\mathrm{observed}}}\
+}{\
+m+1\
+}\
+]
+
+where (m) is the number of calibration scores.
+
+If using this approach, explain its interpretation and the exchangeability assumption required for its statistical validity.
+
+Do not confuse a p-value with the probability that an attack occurred.
+
+Calibrate separately for different shot budgets and relevant baseline circuit configurations.
+
+### 13.4 Held-out evaluation
+
+Use at least:
+
+- 1024 shots per batch.
+- 4096 shots per batch.
+
+Consider additional shot budgets for a focused study if helpful.
+
+Retain sufficiently large calibration and test batch counts, using the existing configuration as a reasonable starting point:
+
+- Approximately 10,000 calibration/reference batches in total.
+- Approximately 5,000 held-out noise-only batches.
+- Approximately 1,000 test batches per fixed attack condition.
+
+Adjust these numbers if necessary, with a documented computational or statistical justification.
+
+Report:
+
+- False-positive rate.
+- True-positive or detection rate.
+- False-negative rate.
+- True-negative rate.
+- 95% confidence intervals.
+- Numbers of observations and detected events.
+
+Use Wilson intervals for fixed-condition binomial proportions when appropriate.
+
+For results aggregated over different attack locations or circuits, distinguish uncertainty conditional on the selected locations from uncertainty across the broader population of attack locations.
+
+Where appropriate, use per-location rates, a location-level bootstrap, or a hierarchical resampling approach rather than incorrectly pooling all observations as identically distributed Bernoulli trials.
+
+### 13.5 Differentiate ideal, noise-only, and attacked observations
+
+Include a dedicated experiment showing the distributions of detector scores for:
+
+- Ideal clean batches.
+- Noisy clean batches.
+- Noisy attacked batches.
+
+Also include ideal attacked batches when useful.
+
+Explore whether using both an ideal reference and a calibrated noisy reference provides a clearer interpretation.
+
+If implementing a three-way classification procedure, make its decision rules explicit and evaluate it using held-out confusion matrices.
+
+Allow an ambiguous or inconclusive outcome where appropriate.
+
+Do not force a three-way distinction when the distributions overlap.
+
+Explain that the primary TVD detector is a binary anomaly detector, not automatically a reliable three-class classifier.
+
+In controlled simulation, the ground-truth category is known from how the circuit was generated. In a real observation, ground truth is not available from the histogram alone.
+
+### 13.6 Fundamental limits of detection
+
+Include the mathematical relationship:
+
+[\
+|p(w)-q(w)|\
+\leq\
+\operatorname{TVD}(p,q)\
+]
+
+Explain its implications:
+
+- A reduction in marked-state probability necessarily changes the exact output distribution.
+- However, small distribution changes may be statistically indistinguishable at limited shot counts.
+- Two circuits can implement different quantum transformations while producing the same computational-basis output distribution.
+- No measurement-distribution-only detector can reliably distinguish two causes that produce identical observed probability distributions.
+
+Where practical, illustrate this using a terminal Rz insertion or an intentionally matched benign coherent perturbation.
+
+More shots improve sampling precision but do not resolve fundamental non-identifiability.
+
+### 13.7 Required detection figures
+
+Produce:
+
+- TVD-score histograms with calibrated thresholds.
+- Detection rate versus angle.
+- Detection rate versus shot count.
+- Detectability heatmaps across angle, axis, and shot budget.
+- Damage versus detectability.
+- Held-out false-positive rates with uncertainty.
+- Selected ROC curves and AUC values, if useful and correctly interpreted.
+- A confusion matrix if a multi-category decision procedure is introduced.
+
+Make sure histogram ranges do not silently exclude large anomaly scores.
+
+Include zero-angle and no-attack controls.
+
+At zero attack strength, detection should be consistent with the relevant clean baseline under the ideal-perturbation model, subject to sampling variation.
+
+Do not manipulate seeds or thresholds to force an observed false-positive rate of exactly 5%.
+
+---
+
+## 14. Noise shifts and detector robustness
+
+Complete the original proposal's requirement to investigate changed noise conditions after calibration.
+
+Calibrate the detector under nominal noise conditions.
+
+Then freeze the detector and evaluate it under changed noise conditions, such as:
+
+```
+noise_factors = [0.5, 0.75, 0.9, 1.0, 1.1, 1.25, 1.5, 2.0]
+```
+
+Evaluate both noise-only and attacked circuits.
+
+Report:
+
+- Baseline success probabilities.
+- TVD relative to the nominal calibration reference.
+- False-positive rates.
+- Detection rates.
+- Confidence intervals.
+
+Explain how an increase or decrease in ordinary noise can be mistaken for an attack-related anomaly.
+
+Include at least one focused experiment in which only one noise component changes.
+
+Investigate a simple trusted recalibration strategy:
+
+- Calibrate under the original noise condition.
+- Evaluate under changed noise without recalibration.
+- Recalibrate using independently generated, trusted clean batches.
+- Evaluate again on fresh held-out batches.
+
+Do not recalibrate using potentially attacked observations, because that could teach the detector to accept the attack.
+
+Analyze the trade-off between maintaining a controlled false-positive rate and preserving sensitivity to actual perturbations.
+
+---
+
+## 15. Stealth-aware attacks — mandatory
+
+Implement the stealth-aware attack requirement from the original proposal.
+
+This must be a genuine detector-aware experiment rather than simply labeling small rotations as stealthy.
+
+The attacker attempts to reduce Grover search success while remaining difficult for the calibrated detector to identify.
+
+Use the existing attack representation and a clearly defined angular budget.
+
+Consider two possible optimization formulations:
+
+[\
+\max_A\Delta P(A)\
+\quad\text{subject to}\quad\
+B(A)\leq B\_{\max},\
+\quad\
+D(A)\leq d\_{\max}\
+]
+
+or:
+
+[\
+\max_A\
+\left[\
+\Delta P(A)-\lambda D(A)\
+\right]\
+]
+
+where (D(A)) represents a clearly defined detectability measure.
+
+Prefer a simple constrained search or transparent weighted objective over introducing a complicated optimization library.
+
+Distinguish exact distribution distance from actual probability of detection.
+
+An attack with an exact TVD below an empirical detector threshold is not guaranteed to evade detection because empirical batch TVD includes shot variability.
+
+Use development data or independent surrogate simulations to select stealth-aware candidates, then evaluate them on fresh held-out batches.
+
+Do not optimize attack selection directly on the final test batches.
+
+Compare:
+
+- Damage-maximizing attacks.
+- Random attacks.
+- Stealth-aware attacks.
+- Selected multi-insertion attacks.
+
+Compare them under matched attack-angle and candidate-evaluation budgets.
+
+Investigate how changing the detector's shot budget changes which attacks remain difficult to detect.
+
+Produce a damage-versus-detection scatter plot and identify the nondominated or Pareto-efficient trade-offs.
+
+Clearly explain that lower detection probability may require sacrificing attack damage.
+
+If meaningful stealth with substantial damage is not achievable under the chosen conditions, that is a valid research finding. Do not tune the experiment merely to manufacture a successful stealth attack.
+
+---
+
+## 16. Circuit integrity verification and mitigation — mandatory
+
+Our professor asked:
+
+> We are doing detection, but what are the failsafes or mitigation strategies to prevent these attacks or undo them?
+
+The original proposal also mentions an integrity check inspired by mirror-circuit benchmarking. This is now mandatory.
+
+Create a substantial, experimentally evaluated mitigation and integrity section.
+
+Organize it around three distinct objectives:
+
+- Prevent unauthorized circuit modifications.
+- Detect modifications or abnormal execution.
+- Recover safely when a modification is detected.
+
+### 16.1 Trusted circuit integrity verification
+
+Implement a simple structural integrity check for the compiled circuit.
+
+For example, construct a canonical representation of:
+
+- Gate names.
+- Gate parameters.
+- Gate order.
+- Target and control qubits.
+- Relevant circuit metadata.
+
+Calculate a cryptographic digest using Python's standard `hashlib` library.
+
+Compare the candidate circuit against a trusted reference digest.
+
+Demonstrate that:
+
+- An unchanged circuit passes verification.
+- An inserted rotation fails verification.
+- An additional discrete gate fails verification.
+- Multiple inserted gates fail verification.
+
+Ensure serialization is deterministic and sufficiently complete for the supported circuit instructions.
+
+Explain whether barrier labels, global phase, and metadata are included or excluded and why.
+
+This is a structural integrity check, not a proof of semantic inequivalence. Mathematically equivalent circuits may have different digests.
+
+A plain hash alone does not provide authentication if an attacker can modify both the circuit and the stored digest. Explain the need for a trusted reference, authenticated manifest, signature, or equivalent trusted mechanism.
+
+Do not build an unnecessary cryptographic infrastructure. A simple demonstration and correct threat-model discussion are sufficient.
+
+Acknowledge that a host-side integrity check cannot detect tampering that occurs after the verification step unless an appropriate trusted execution mechanism exists.
+
+### 16.2 Mirror-circuit-inspired integrity check
+
+Implement a mirror-circuit-inspired diagnostic using a known circuit and its independently trusted inverse.
+
+For a measurement-free circuit (U), construct a diagnostic ideally implementing:
+
+[\
+U^\dagger U=I\
+]
+
+Starting from the all-zero state, the ideal output should return to the all-zero state up to global phase.
+
+Test:
+
+- Ideal clean mirror circuit.
+- Noisy clean mirror circuit.
+- Mirror circuit with a perturbation inserted into the forward execution.
+- Representative phase attacks.
+- Representative bit/amplitude-changing attacks.
+- Selected multi-insertion attacks.
+
+**Critical requirement:** The inverse must be derived from the trusted clean circuit. Do not generate the inverse from an already attacked circuit, because that can cancel the attack and invalidate the diagnostic.
+
+Prevent recompilation from trivially cancelling the forward and inverse circuits before simulation.
+
+Use barriers or controlled compilation where appropriate and verify the actual circuit being executed.
+
+Calibrate the mirror-circuit success metric under its own noise-only conditions. Mirror circuits have different depths and noise accumulation from the original Grover circuit.
+
+Do not compare raw mirror success against the main Grover success threshold.
+
+Consider additional input states or measurement bases if helpful for exposing perturbations that a single all-zero return test cannot observe.
+
+Explain the limitations:
+
+- Some errors may remain invisible to a chosen mirror test.
+- A single input-state check does not establish full unitary integrity.
+- Increased circuit depth introduces additional noise.
+- A diagnostic run cannot guarantee the integrity of a separate production run.
+- Adaptive attackers may behave differently during diagnostic execution.
+
+Describe this as a mirror-circuit-inspired integrity diagnostic, not as a full implementation of the randomized mirror benchmarking protocol from the cited paper.
+
+### 16.3 Controlled attack reversal
+
+Demonstrate that if an inserted unitary attack is known precisely, applying its inverse at the correct location can cancel the coherent modification.
+
+For a rotation:
+
+[\
+R_a(-\theta)R_a(\theta)=I\
+]
+
+Compare:
+
+- Clean circuit.
+- Attacked circuit.
+- Circuit with a correctly placed inverse correction.
+- Circuit with a deliberately incorrect correction or incorrect correction placement.
+
+Demonstrate ideal recovery and evaluate the noisy case.
+
+Explain that applying the inverse rotation at the end of the algorithm generally does not undo an earlier insertion because intervening gates may not commute with the perturbation.
+
+Also explain:
+
+- An unknown attack cannot generally be reversed without identifying it.
+- Irreversible stochastic noise cannot simply be undone by inserting an inverse unitary.
+- Additional physical correction gates may introduce extra noise.
+- Mathematical cancellation does not imply exact noisy recovery.
+
+### 16.4 Trusted recompilation and rerun
+
+Implement a simple fail-safe workflow in which a suspicious circuit or anomalous execution triggers:
+
+1. Circuit integrity verification.
+2. Discarding an untrusted circuit or suspicious output.
+3. Reconstruction or recompilation from a trusted source.
+4. Execution of the trusted circuit.
+5. Re-evaluation under the appropriate noise calibration.
+
+Demonstrate recovery of search success in controlled simulations.
+
+Measure:
+
+- Search success before mitigation.
+- Search success after mitigation.
+- Detector response.
+- Additional execution overhead.
+- Extra shots or circuit depth where relevant.
+
+Explain that rerunning only provides recovery if the trusted source and subsequent execution path are actually trustworthy.
+
+### 16.5 Optional additional mitigation comparison
+
+If useful, investigate a lightweight form of diversity-based verification, such as comparing independently compiled implementations of the same logical search.
+
+The intuition is that circuit-level perturbations may affect different decompositions differently.
+
+Compare consistency across independently constructed circuits using appropriate noise-calibrated baselines.
+
+Do not assume that compilation diversity guarantees protection. The same logical attack or compromised execution environment could affect multiple variants.
+
+You may also briefly discuss randomized compiling, error mitigation, and quantum error correction, but clearly distinguish implemented experiments from unimplemented future possibilities.
+
+### 16.6 Final defense comparison
+
+Produce a clear comparison of the implemented mechanisms:
+
+- TVD anomaly detection.
+- Structural integrity verification.
+- Mirror-circuit diagnostic.
+- Known inverse correction.
+- Trusted recompilation and rerun.
+- Trusted detector recalibration.
+
+For each, explain:
+
+- What it detects or prevents.
+- What knowledge or trust assumptions it requires.
+- What kinds of attacks or errors it may miss.
+- Whether it prevents, detects, or recovers.
+- Computational and measurement overhead.
+- Evidence from our own experiments.
+
+Conclude with a realistic layered defense strategy rather than claiming that any single mechanism solves the entire problem.
+
+---
+
+## 17. Live interactive demonstration
+
+Create a dedicated demonstration section near the end of the main notebook.
+
+The professor should be able to modify a few clearly visible variables and rerun the demonstration without understanding the full experimental infrastructure.
+
+For example:
+
+```
+n_qubits = 3
+marked_state = "101"
+implementation = "phase_oracle"
+shots = 4096
+
+attack_position = 15
+attack_qubit = 1
+attack_gate = "ry"
+attack_angle = 0.3
+
+use_noise = True
+```
+
+Use actual supported names and configuration values.
+
+Display a gate-position table before the demonstration so that valid insertion points can be selected.
+
+Allow the professor to choose:
+
+- Three or four search qubits.
+- Marked state.
+- Grover implementation.
+- Rotation axis or supported additional gate.
+- Attack position.
+- Target qubit or qubits.
+- Signed angle.
+- Shot count.
+- Noise condition.
+- Single or multiple insertions.
+
+The demonstration should display:
+
+1. Clean circuit.
+2. Attacked circuit.
+3. Ideal clean result.
+4. Ideal attacked result.
+5. Noisy clean result.
+6. Noisy attacked result.
+7. Search-success probabilities.
+8. Attack-induced damage.
+9. TVD score.
+10. Detector threshold.
+11. Detector decision.
+12. Empirical p-value, if implemented.
+13. Structural integrity result.
+14. Relevant mitigation outcome.
+
+Use understandable labels such as:
+
+- Consistent with calibrated noise.
+- Anomaly detected.
+- Circuit structure differs from trusted reference.
+
+Avoid labels such as “attack confirmed” based solely on measurement-distribution evidence.
+
+The demonstration should include several prepared examples:
+
+- A clearly damaging attack.
+- A small attack that is difficult to detect.
+- An ineffective final Rz attack.
+- A multi-insertion attack.
+- A stealth-aware attack.
+- An example of successful controlled recovery.
+- A noise-shift-induced false alarm.
+
+A simple editable parameter cell is preferred over a complicated GUI. Optional lightweight widgets are acceptable only if they work reliably and do not introduce unnecessary complexity.
+
+---
+
+## 18. Experimental design and statistical rigor
+
+The project must be defensible under academic questioning.
+
+### Reproducibility
+
+Set and record appropriate random seeds for:
+
+- Transpilation.
+- Aer simulation.
+- NumPy random sampling.
+- Random attack selection.
+- Detector calibration.
+- Held-out testing.
+- Bootstrap or other resampling.
+
+Use independent random streams or carefully managed seeds for independent experimental datasets.
+
+Do not repeatedly reset the same random seed in a way that accidentally duplicates supposedly independent batches.
+
+Record relevant package versions and execution configurations.
+
+### Fair comparisons
+
+Whenever comparing experiments, explicitly identify the controlled variables:
+
+- Number of search qubits.
+- Marked state.
+- Grover implementation.
+- Compilation settings.
+- Attack family.
+- Number of insertions.
+- Total attack-angle budget.
+- Candidate-evaluation budget.
+- Noise condition.
+- Number of shots.
+- Detector calibration condition.
+
+Do not change multiple variables simultaneously and attribute the resulting differences to only one factor.
+
+### Uncertainty
+
+Distinguish between:
+
+- Exact simulation results.
+- Finite-shot uncertainty.
+- Variability across attack positions.
+- Variability across marked states.
+- Variability across implementations.
+- Uncertainty in estimated detection rates.
+
+Use statistical confidence intervals where appropriate.
+
+Exact deterministic statevector probabilities do not require artificial confidence intervals.
+
+For aggregate comparisons, use suitable descriptive statistics and resampling methods where needed.
+
+Do not add hypothesis tests merely to make the project appear more rigorous. Use them when they answer a meaningful research question and their assumptions are satisfied.
+
+If conducting many formal comparisons, account for multiple testing or clearly identify the analysis as exploratory.
+
+Avoid presenting the maximum observed attack effect as representative of all attacks.
+
+### Experiment scope
+
+Do not create an unnecessarily huge factorial experiment covering every possible combination of implementation, noise model, state, axis, location, shot count, and angle.
+
+Instead, organize the research into:
+
+- A comprehensive core study.
+- Focused generalization experiments.
+- Dedicated statistical detection experiments.
+- Dedicated multi-insertion and stealth experiments.
+- Dedicated mitigation experiments.
+
+A reasonable starting point is:
+
+- All marked states for both problem sizes in baseline validation.
+- Exhaustive ideal single-rotation sensitivity analysis for the primary circuit construction.
+- Selected exhaustive or representative sensitivity studies for alternative implementations.
+- Carefully sampled noisy evaluations.
+- Multiple shot budgets for detection.
+- Focused alternative-noise and compilation comparisons.
+- Budget-matched multi-insertion and stealth studies.
+
+Document the exact coverage and rationale.
+
+No mandatory research objective should be omitted merely because the full Cartesian product is computationally expensive.
+
+---
+
+## 19. Notebook organization
+
+Organize the main notebook approximately as follows.
+
+### 1. Project overview
+
+- Original project title and team information.
+- Research motivation.
+- Research questions.
+- Objectives.
+- Threat model.
+- Scope and assumptions.
+
+### 2. Experimental setup
+
+- Imports.
+- Package versions.
+- Seeds.
+- Configuration.
+- Noise model.
+- Shared plotting conventions.
+
+### 3. Grover search
+
+- Theoretical background.
+- Three- and four-qubit implementations.
+- Oracle and diffuser constructions.
+- Alternative phase-kickback implementation.
+- Circuit diagrams.
+- Analytical validation.
+- Compilation configurations.
+
+### 4. Baseline experiments
+
+- Ideal and noisy search success.
+- Iteration sweeps.
+- Marked-state comparisons.
+- Circuit size and depth.
+- Implementation differences.
+
+### 5. Attack construction
+
+- Threat model details.
+- Gate insertion logic.
+- Attack positions.
+- Configurable attack representation.
+- Rotation and additional gate families.
+- Simple validation examples.
+
+### 6. Single-insertion attack analysis
+
+- Circuit-location sensitivity.
+- Rotation-axis comparisons.
+- Strength sweeps.
+- Random and guided attacks.
+- Mathematical interpretation.
+- Additional gate comparisons.
+- Failed and ineffective attacks.
+
+### 7. Generalizability
+
+- Comparison across Grover implementations.
+- Compilation dependencies.
+- Marked-state dependencies.
+- Three- versus four-qubit results.
+- Search-register versus auxiliary-qubit sensitivity.
+
+### 8. Rotation-budget bound
+
+- Mathematical derivation.
+- Empirical validation.
+- Bound tightness and limitations.
+
+### 9. Multi-insertion attacks
+
+- Two-insertion experiments.
+- Greedy strategy.
+- Budget-matched comparisons.
+- Reinforcement and cancellation.
+
+### 10. Statistical detection
+
+- TVD.
+- Calibration.
+- Independent testing.
+- Detection and false-positive rates.
+- Confidence intervals.
+- Ideal/noise/attack differentiation.
+- Fundamental identifiability limitations.
+
+### 11. Noise robustness
+
+- Changed noise conditions.
+- False alarms.
+- Alternative noise mechanisms.
+- Trusted recalibration.
+
+### 12. Stealth-aware attacks
+
+- Objective.
+- Candidate search.
+- Damage versus detectability.
+- Budget comparisons.
+- Held-out results.
+
+### 13. Integrity and mitigation
+
+- Structural verification.
+- Mirror-circuit diagnostics.
+- Controlled inverse correction.
+- Trusted recompilation and rerun.
+- Defense comparison.
+
+### 14. Interactive demonstration
+
+- Editable parameters.
+- Circuit and result visualization.
+- Detector output.
+- Mitigation demonstrations.
+
+### 15. Discussion and conclusion
+
+- Research findings.
+- Answers to the professor's questions.
+- Results that generalized.
+- Results that depended on implementation.
+- Unsuccessful experiments.
+- Limitations.
+- Realistic implications.
+- Future research.
+
+### 16. References and reproducibility notes
+
+- Verified references.
+- Package versions.
+- Instructions for reproducing results.
+- Explanation of saved artifacts.
+
+You may adjust the order if necessary to improve the research narrative.
+
+---
+
+## 20. Figures, tables, and visual presentation
+
+Produce figures that communicate research findings rather than simply demonstrating that code ran.
+
+The notebook and report should include, where applicable:
+
+- Grover circuit diagrams.
+- Alternative implementation diagrams.
+- Clean and attacked circuit comparisons.
+- Iteration-sweep plots.
+- Baseline success across marked states.
+- Circuit-depth and gate-count comparisons.
+- Circuit-location sensitivity heatmaps.
+- Rotation-axis damage distributions.
+- Attack strength versus success reduction.
+- Random versus guided evaluation-budget comparisons.
+- Additional gate comparisons.
+- Cross-implementation sensitivity comparisons.
+- Rotation-budget bound verification.
+- Single versus multi-insertion comparisons.
+- TVD-score distributions.
+- Detectability maps.
+- Detection curves with confidence intervals.
+- Noise-shift plots.
+- Stealth attack trade-off plots.
+- Mirror integrity results.
+- Mitigation and recovery comparisons.
+
+Use consistent formatting, readable axis labels, appropriate legends, descriptive titles, and units.
+
+Angles must clearly be expressed in radians.
+
+Use consistent colors for comparable experiment conditions.
+
+Use comparable axis scales when comparing similar quantities.
+
+Avoid unnecessarily decorative styling, excessively large figures, unreadably dense heatmaps, and redundant plots.
+
+Where a complete heatmap is too dense, supplement it with a representative region-level summary.
+
+Display important numerical summaries using small, readable tables.
+
+Accompany every major figure with a concise interpretation explaining:
+
+- What experiment produced it.
+- What the figure demonstrates.
+- What conclusion is supported.
+- Any relevant limitation or unexpected result.
+
+Do not simply describe the visual appearance of a graph.
+
+Save figures at suitable resolution for the report and poster.
+
+---
+
+## 21. Research discussion and interpretation
+
+The final discussion must directly answer the following questions using actual experimental evidence.
+
+### Generalizability
+
+- Which findings are shared across the tested Grover implementations?
+- Which depend on native gate decomposition?
+- Which depend on optimization settings?
+- Which depend on marked state?
+- Does increasing circuit depth create additional attack opportunities?
+- Can the project support conclusions beyond three- and four-qubit simulations?
+
+### Attack behavior
+
+- Which rotation axis causes the greatest average damage?
+- Which causes the greatest worst-case damage?
+- Are these necessarily the same?
+- Why do some Rz attacks have no observable effect?
+- Why can rotations at different locations produce substantially different effects?
+- How do perturbations affect amplitude amplification and interference?
+- Can a perturbation improve Grover's success?
+- Are discrete or entangling attacks more damaging under a fairly defined comparison?
+
+### Attack budgets
+
+- Does sensitivity-guided search outperform random search after accounting for reconnaissance?
+- Under what prior-information assumptions is a guided strategy advantageous?
+- Do multiple insertions provide greater damage under the same angular budget?
+- When do attacks reinforce or cancel one another?
+- How tight is the theoretical probability bound?
+
+### Detection
+
+- How distinguishable are ideal clean, noisy clean, and noisy attacked outcomes?
+- What does the 5% false-positive target actually mean?
+- What do the confidence intervals establish?
+- Which attacks are detectable at 1024 shots?
+- Which become detectable at 4096 shots?
+- Which remain difficult to detect?
+- How does noise drift affect detector reliability?
+- Can detector output establish malicious intent?
+
+### Stealth
+
+- What trade-off exists between damage and detectability?
+- Can an informed attacker exploit finite-shot uncertainty?
+- Does increasing shot count reduce the achievable stealth region?
+- What happens when the noise calibration changes?
+
+### Mitigation
+
+- Which attacks can be prevented through trusted structural verification?
+- Which perturbations can a mirror test reveal?
+- Which attacks are reversible if their parameters and positions are known?
+- What can be done when an attack is unknown?
+- How effective is trusted recompilation and rerun?
+- What assumptions and costs do these defenses introduce?
+
+Avoid drawing conclusions beyond the actual tested scope.
+
+A finding that no universal rotation ranking exists, that reconnaissance costs weaken guided-search advantages, or that output-only detection cannot reliably distinguish malicious and benign perturbations would be a scientifically valuable result.
+
+---
+
+## 22. Report, poster, and supporting submission materials
+
+The original proposal explicitly requires a short report, a live demo, and a project poster.
+
+Complete all three.
+
+### Research report
+
+Create a concise academic report based on the final executed notebook and actual results.
+
+Use the original project title:
+
+**Quantum Zero-Day: Budgeted Attacks on Grover Search and Noise-Aware Detection**
+
+Retain the team details from the original proposal.
+
+Unless the course specifies a different format, use a conventional research-report structure:
+
+1. Abstract.
+2. Introduction.
+3. Background and related work.
+4. Threat model and methodology.
+5. Experimental design.
+6. Results.
+7. Detection and statistical analysis.
+8. Integrity and mitigation.
+9. Discussion.
+10. Limitations.
+11. Conclusion.
+12. References.
+
+Keep the report focused and reasonably short for an undergraduate course project. Approximately six to ten pages excluding references is a suggested range, not a mandatory course requirement.
+
+Include the most informative figures rather than reproducing every notebook plot.
+
+The report should explicitly communicate what was originally proposed, what was implemented, and what was discovered through the expanded experiments.
+
+Use actual measured results and corresponding uncertainty.
+
+Provide an editable source version and a rendered PDF.
+
+### Research poster
+
+Create a professional, readable academic poster summarizing:
+
+- Research problem.
+- Threat model.
+- Experimental methodology.
+- Grover implementation comparison.
+- Important attack findings.
+- Detection and stealth trade-offs.
+- Integrity and mitigation findings.
+- Main conclusion.
+- Essential references.
+
+Use a conventional academic poster layout unless the course specifies dimensions or a template.
+
+Prioritize visual communication through a small number of high-value figures.
+
+Do not overcrowd the poster with notebook-level detail.
+
+Provide an editable source version and a rendered PDF.
+
+### Live demonstration
+
+Use the configurable notebook section as the primary demonstration.
+
+Also provide a concise demonstration guide with:
+
+- Recommended parameters.
+- Which cells to execute.
+- Expected qualitative behavior.
+- The order in which to demonstrate the different research contributions.
+- Important limitations to mention.
+
+Do not hardcode outputs for the demo. All displayed results must be produced by the actual implementation.
+
+### README
+
+Rewrite the README to reflect the final project rather than the original incomplete phase-based status.
+
+Include:
+
+- Project overview.
+- Research objectives.
+- Main research contributions.
+- Repository structure.
+- Installation instructions.
+- How to open and run the notebook.
+- Full versus quick execution modes.
+- How to reproduce results.
+- How to use the interactive demonstration.
+- Location of the report and poster.
+- Important limitations.
+
+Provide straightforward setup instructions for a Python environment in VS Code or Jupyter.
+
+Keep `requirements.txt` limited to necessary dependencies with verified compatible versions.
+
+Check that the requirements file uses a standard readable encoding.
+
+---
+
+## 23. References and academic integrity
+
+Retain and correctly use the original proposal's references:
+
+1. Grover, L. K. (1996). *A fast quantum mechanical algorithm for database search*. DOI: `10.1145/237814.237866`.
+2. Preskill, J. (2018). *Quantum Computing in the NISQ era and beyond*. DOI: `10.22331/q-2018-08-06-79`.
+3. Proctor, T., et al. (2022). *Scalable randomized benchmarking of quantum computers using mirror circuits*. DOI: `10.1103/PhysRevLett.129.150502`.
+4. Qiskit Aer documentation for noise models.
+
+Add relevant references where needed for:
+
+- Alternative Grover implementations.
+- Quantum circuit transpilation and synthesis.
+- Trace distance and unitary perturbations.
+- Coherent errors.
+- Statistical calibration.
+- Wilson confidence intervals.
+- Empirical rank-based testing.
+- Quantum circuit integrity or verification.
+
+Use reliable sources, preferably original papers, authoritative textbooks, and official Qiskit documentation.
+
+Verify references, titles, authors, publication details, and DOIs before including them.
+
+Do not fabricate citations or add irrelevant references to inflate the bibliography.
+
+Clearly distinguish:
+
+- Established mathematical results.
+- Methods adapted from existing literature.
+- Our implementation decisions.
+- Our original experiments.
+- Our empirical findings.
+- Speculative future directions.
+
+Do not claim that our perturbation model, detector, or mitigation methods are entirely novel research inventions without evidence.
+
+Our contribution is the systematic comparative investigation and analysis under the defined experimental framework.
+
+---
+
+## 24. Testing and validation requirements
+
+Before considering the project complete, verify the following.
+
+### Grover validation
+
+- Every tested marked state is encoded correctly.
+- The Qiskit bit ordering is consistent.
+- Ideal results match the analytical success formula.
+- Different logical implementations produce equivalent search-register results.
+- Auxiliary qubits are handled correctly.
+- Iteration counts are correct.
+- Transpilation preserves the intended ideal behavior.
+
+### Attack validation
+
+- Inserting no attacks preserves the original circuit.
+- An ideal zero-angle attack preserves the original output distribution.
+- The original circuit is never mutated.
+- Beginning and final positions are handled correctly.
+- Invalid positions and qubits are rejected.
+- Multiple insertion ordering is deterministic.
+- Terminal Rz attacks preserve computational-basis probabilities under the stated assumptions.
+- Correctly placed inverse rotations cancel ideally.
+- Angular budgets are calculated correctly.
+- Any optimized evaluator agrees with direct Qiskit simulation.
+- Gate-level noise semantics are explicitly validated.
+
+### Detection validation
+
+- Probability vectors are normalized.
+- Outcome indexing is consistent.
+- TVD of identical distributions is zero.
+- TVD remains between zero and one.
+- Calibration and held-out datasets are independent.
+- Clean held-out false-positive rates are statistically assessed against the target.
+- Detection-rate confidence intervals are calculated correctly.
+- Random-location aggregates are analyzed appropriately.
+- Noise shifts are not incorrectly labeled as confirmed attacks.
+- Final evaluation data is not used for attack optimization or threshold tuning.
+
+### Bound validation
+
+- Exact ideal probabilities are used.
+- The absolute probability difference is calculated correctly.
+- Multi-insertion angle sums are correct.
+- Numerical tolerances are documented.
+- Any apparent bound violation is investigated.
+
+### Mitigation validation
+
+- Trusted unchanged circuits pass structural verification.
+- Modified circuits fail the supported structural checks.
+- The mirror diagnostic uses the trusted clean inverse.
+- The forward and inverse portions are not trivially removed by compilation.
+- Mirror thresholds are calibrated under the mirror circuit's own noise.
+- Known attack reversal works in the correct ideal setting.
+- Incorrect reversal is not falsely presented as successful recovery.
+- Trusted reconstruction produces the intended circuit.
+
+### Notebook validation
+
+- Restart the kernel and execute all cells in order.
+- Ensure there are no execution errors.
+- Ensure all required packages are declared.
+- Ensure all referenced files exist.
+- Ensure all figures render correctly.
+- Ensure the final notebook contains executed outputs.
+- Ensure that result files correspond to the final experimental configuration.
+- Verify that report and poster numerical values agree with the generated results.
+- Ensure that the quick demonstration works without rerunning the complete research study.
+
+Where computationally practical, include lightweight assertions near the corresponding notebook sections.
+
+A concise supporting test file is acceptable if it improves reproducibility, but avoid constructing an excessive testing framework.
+
+---
+
+## 25. Implementation workflow
+
+Perform the work in the following order.
+
+### Stage 1 — Audit
+
+Read the proposal, class notebook, current repository, and existing results.
+
+Identify methodological errors, missing requirements, useful code, and the necessary restructuring.
+
+Check the installed Python environment and Qiskit versions.
+
+### Stage 2 — Foundation
+
+Establish the notebook structure, imports, configuration, Grover implementations, compilation settings, noise model, and baseline validation.
+
+Implement clear attack-insertion functionality.
+
+### Stage 3 — Core attack research
+
+Complete single-rotation experiments, axis analysis, additional gates, sensitivity studies, random-versus-guided comparisons, generalization experiments, and the ideal probability bound.
+
+### Stage 4 — Advanced attacks
+
+Complete two-insertion, greedy multi-insertion, and budget-matched comparisons.
+
+### Stage 5 — Detection
+
+Complete TVD calibration, held-out testing, shot-count comparisons, differentiation experiments, confidence intervals, noise shifts, and trusted recalibration.
+
+### Stage 6 — Stealth-aware attacks
+
+Develop the detector-aware objective and conduct independent held-out evaluation.
+
+### Stage 7 — Integrity and mitigation
+
+Implement structural verification, mirror diagnostics, inverse correction, trusted reconstruction, and defense comparisons.
+
+### Stage 8 — Final experiment execution
+
+Execute the full experiment configuration.
+
+Inspect outputs, investigate anomalies, correct implementation problems, and regenerate affected results.
+
+Do not silently substitute cached preliminary values for failed experiments.
+
+### Stage 9 — Analysis and submission
+
+Write the final notebook interpretations, report, poster, README, and demonstration guide based on the executed results.
+
+### Stage 10 — Final review
+
+Perform a fresh-kernel notebook execution and final methodological review.
+
+Check every proposal requirement and professor requirement against the completed deliverables.
+
+Work through these stages rather than stopping after producing an implementation plan.
+
+---
+
+## 26. Definition of completion
+
+The project is not complete until every item below has been implemented, evaluated, and documented where applicable.
+
+- Three-qubit Grover search.
+- Four-qubit Grover search.
+- All marked states included in baseline validation.
+- Theoretical and simulated Grover validation.
+- Multiple genuinely distinct Grover implementations.
+- Compilation dependency analysis.
+- Cross-implementation generalizability analysis.
+- Ideal and noisy baselines.
+- Configurable arbitrary-position gate insertion.
+- Rx, Ry, and Rz sensitivity analysis.
+- Mathematical explanation of rotation-axis behavior.
+- Additional single- and two-qubit gate experiments.
+- Attack-location sensitivity heatmaps.
+- Attack-strength sweeps.
+- Fair random-versus-guided comparisons.
+- Explicit reconnaissance-cost accounting.
+- Mathematical derivation of the rotation-budget bound.
+- Empirical bound verification.
+- Two-insertion attacks.
+- Greedy multi-insertion attacks.
+- Budget-matched multi-insertion comparisons.
+- TVD-based anomaly detection.
+- Independent reference and threshold calibration.
+- Target 5% false-positive calibration.
+- Held-out false-positive and detection rates.
+- Appropriate 95% confidence intervals.
+- At least two shot budgets.
+- Detectability maps.
+- Ideal/noise/attack differentiation experiments.
+- Explanation of fundamental detection limitations.
+- Noise-shift experiments.
+- Trusted recalibration.
+- Stealth-aware attacks.
+- Damage-versus-detectability analysis.
+- Structural circuit integrity verification.
+- Mirror-circuit-inspired integrity diagnostics.
+- Known attack reversal.
+- Trusted recompilation and rerun.
+- Quantitative mitigation comparisons.
+- Configurable live demonstration.
+- Successful and unsuccessful attack analysis.
+- Reproducible experiment configurations and seeds.
+- Saved numerical results.
+- Saved publication-quality figures.
+- Complete executed Jupyter notebook.
+- Updated README.
+- Valid dependency list.
+- Final academic report.
+- Final academic poster.
+- Editable report and poster sources.
+- Verified references.
+- Final validation and execution checks.
+
+All three previously optional components — multi-insertion attacks, stealth-aware attacks, and mirror-circuit integrity checking — are mandatory. Do not interpret the original proposal's use of “or” as permission to implement only one.
+
+---
+
+## 27. Final instructions and handover
+
+Do not simply generate code and assume that it works.
+
+Actually implement, execute, inspect, and validate the experiments using the available environment.
+
+Do not merely repeat the current repository's claims that Ry is generally worst, guided attacks succeed on their first attempt, or all tested attacks satisfy a bound. Verify these claims under the corrected methodology and report whatever the evidence supports.
+
+If an experiment produces an unexpected or negative result, investigate it and retain it when valid.
+
+If an existing implementation is unnecessarily complex, simplify it without sacrificing correctness.
+
+If an existing experiment has a methodological flaw, correct the flaw even when doing so changes the original conclusions.
+
+If a full exhaustive experiment is computationally impractical, implement a scientifically defensible sampling strategy and explicitly document its limitations.
+
+If the environment lacks a necessary dependency, rendering tool, or computational capability, resolve the issue where possible. Otherwise, clearly identify the blocker. Do not claim that an artifact was generated or an experiment completed when it was not.
+
+Do not make unverified assumptions about course-specific report length, poster dimensions, formatting requirements, or submission conventions. Use sensible defaults, document them, and prioritize any actual requirements found in the supplied materials.
+
+At the end, provide a concise handover containing:
+
+- What was implemented.
+- What was changed from the original repository.
+- Important methodological corrections.
+- The final repository structure.
+- Actual major numerical findings.
+- Answers to the professor's five main questions.
+- Which findings generalized and which did not.
+- Any remaining limitations or incomplete work.
+- How to reproduce the complete research.
+- How to run the live demonstration.
+- Locations of all submission artifacts.
+
+The final project must be something that we can independently read, understand, reproduce, modify, present, and defend in front of our professor.
+
+**The goal is not to create the most complicated quantum computing project possible. The goal is to create a complete, coherent, technically correct, scientifically honest, and exceptionally well-executed undergraduate research project in which every important conclusion is supported by understandable code, correct mathematics, and reproducible experimental evidence.**
+
+Begin by inspecting the supplied materials and then proceed with the actual implementation.
+
+Clarify the mandatory project scopeAdd a resource-aware execution plan
+
+
+Do not push to github. Do not waste unncessary time and tokens. The final file I will run myself on Colab so dont waste time running that for me.
