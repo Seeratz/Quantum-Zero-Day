@@ -1,0 +1,460 @@
+% Quantum Computing research report, Habib University.
+% Keep figures/ beside this file. Compile twice with pdflatex for cross-references.
+\documentclass[11pt,a4paper]{article}
+
+\usepackage[margin=1in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{times}
+\usepackage{fancyhdr}
+\usepackage{booktabs}
+\usepackage{graphicx}
+\graphicspath{{figures/}{submission/figures/}}
+\usepackage{array}
+\usepackage{tabularx}
+\usepackage{float}
+\usepackage{amsmath}
+\usepackage[hidelinks]{hyperref}
+\usepackage{url}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small Quantum Zero-Day}
+\rhead{\small Habib University}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\setlength{\headheight}{14pt}
+\setlength{\parskip}{6pt}
+\setlength{\parindent}{0pt}
+\renewcommand{\arraystretch}{1.2}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\urlstyle{same}
+
+\title{\textbf{Quantum Zero-Day}\\[5pt]
+\large Budgeted Attacks on Grover Search and Noise-Aware Detection}
+\author{Amn Naqvi (sn08776) \quad Seerat Zahra (sz09219) \quad Faraz Hussain (sh09030)\\[4pt]
+Computer Science, Habib University}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+\thispagestyle{fancy}
+
+\begin{abstract}
+We use Grover search to study how intentional gate insertions change a compiled quantum circuit, how those changes appear under noise, and what can be checked or recovered. In Qiskit Aer, two equivalent four-qubit implementations achieved \(96.13\%\) ideal search success. Under the same modeled noise, their mean success across marked states was \(45.47\%\) for controlled-X and \(22.04\%\) for parity-phase. In the primary circuit at \(0.5\) rad, \(R_y\) produced the largest mean ideal loss, while \(R_x\) and \(R_y\) shared the largest observed loss. A calibrated detector flagged a selected noisy edit in \(72.50\%\) of \(1{,}024\)-shot batches and all \(4{,}096\)-shot batches. A benign noise shift also triggered the detector. In a paired comparison, TVD identified a constructed change outside the marked outcome, while monitoring the marked state flagged more batches for a selected $R_z$ edit. For the selected four-qubit edit, a known inverse recovered about \(97.7\%\) of the noisy loss and a trusted rebuild restored the modeled clean value. A focused three-qubit study reproduced the recovery and the trade-off between damage and detectability.
+\end{abstract}
+
+\section{Introduction}
+A change to a compiled quantum circuit can alter its outputs. So can ordinary noise. We ask how much a bounded edit can change search success, when the resulting output becomes unusual, and what structural checks and recovery experiments add to the measurement evidence. We simulate three- and four-qubit Grover search with one marked state. The detailed four-qubit study uses controlled-X and target \texttt{1011}. The smaller confirmation uses controlled-X and target \texttt{101}. The study addresses three research questions using our own simulated circuits.
+
+A \emph{shot} is a circuit run ending with one measurement. A \emph{batch} is a group of shots used to estimate a histogram. We distinguish probabilities calculated from the simulator model from rates estimated over repeated batches. A drop from \(45\%\) to \(41\%\) is a loss of \(4\) percentage points (pp). Throughout, signed loss means clean success minus edited success, so a negative loss means the edit improved the chance of finding the marked state.
+
+\paragraph{RQ1 (sensitivity).} How do bounded edits change search success across insertion sites, axes, angles, and circuit constructions?
+\paragraph{RQ2 (distinguishability).} Which distribution changes can be distinguished from calibrated noise at finite shot counts?
+\paragraph{RQ3 (integrity and recovery).} What do structural checks, mirror diagnostics, and controlled recovery establish under their trust assumptions?
+
+\subsection{Threat model}
+The experimenter can inspect the compiled gate sequence, knows the marked state, and can insert gates at valid boundaries. Rotation cases have a total absolute-angle budget and a cap on how many insertions are made. The discrete-gate comparison budgets one insertion per candidate. Searches with matched resources also have the same candidate-score limit. The detector-aware search can score candidates against a clean reference using development batches. Its choices are fixed before testing.
+
+We assume control of the clean reference, the expected circuit digest, and the inverse used for mirrors. Reconstruction additionally assumes a trusted circuit source, compiler, and execution path. We model gate edits on our own circuits in simulation. The title is conceptual and makes no claim about a real-world zero-day vulnerability.
+
+\subsection{Related work}
+Preskill identifies gate noise as a limitation of near-term quantum circuits \cite{preskill2018}. Wallman and Emerson study the different behavior of coherent and stochastic errors and use randomized compiling to tailor noise \cite{wallman2016}. Here a coherent calibration error is one possible benign cause of a changed output.
+
+Das and Ghosh address intellectual-property exposure when compiling through an untrusted compiler \cite{das2025}. Burgholzer and Wille develop equivalence checks for compiled circuits \cite{burgholzer2021}. Our operator comparisons are small enough to do directly. Our main question is behavioral: how much an edited circuit changes, when fixed shot counts let us see the change, and what trusted checks add. We use mirror tests inspired by Proctor et al.\ \cite{proctor2022} and calibrate anomaly scores with the same order-statistic argument used in split-conformal inference \cite{angelopoulos2023}.
+
+\section{Grover Search and the Experimental Setup}
+\subsection{From amplitudes to search success}
+An \(n\)-qubit register has \(N=2^n\) possible computational-basis outcomes. A Hadamard on every wire prepares the same amplitude for each outcome, so a measurement initially finds the target with probability \(1/N\). Amplitudes can be negative or complex. Squaring the magnitude gives a probability, but the phase still matters when amplitudes interfere.
+
+A Grover round applies two reflections. The oracle reverses the sign of the marked amplitude. That leaves probabilities unchanged at this point. The diffuser reflects the amplitudes about their average, turning the phase difference into a gain in the marked amplitude. At the boundaries of complete ideal rounds, the state lies in the plane spanned by the marked state and the uniform combination of unmarked states. If the initial angle toward the target is \(\theta=\arcsin(1/\sqrt{N})\), one round advances it by \(2\theta\). After \(k\) rounds \cite{grover1996},
+\[
+ P(w)=\sin^2\!\bigl((2k+1)\theta\bigr).
+\]
+Two rounds give \(94.53\%\) for three qubits and three rounds give \(96.13\%\) for four. Running more rounds can overshoot the first peak. We use those first-peak round counts for the main comparisons.
+
+\subsection{Two equivalent constructions}
+Controlled-X uses a multi-controlled \(X\) surrounded by Hadamards on its target to make a phase reflection. Parity-phase builds the reflection from phase rotations on computed parities and then uncomputes the parities. The oracle applies basis-state shifts to mark the chosen bit string. The diffuser uses a related reflection centered on the uniform state. Operator checks verified equivalence up to global phase for the tested oracle and diffuser blocks and complete circuits. A global phase multiplies every amplitude by the same factor, which leaves probabilities unchanged.
+
+\begin{center}
+\small
+\begin{tabularx}{\textwidth}{lY}
+\toprule
+Construction & How the phase reflection is built \\
+\midrule
+Controlled-X & Apply \(H\) to the target, use the multi-controlled \(X\), and apply \(H\) again. The basis shifts select the marked state. \\
+Parity-phase & Compute each required parity, apply its signed phase, and undo the parity calculation. The phases add up to the same reflection. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+\subsection{Compilation, noise, and baseline}
+The default compiler basis was \(R_z,\mathrm{SX},X,\mathrm{CX}\) at optimization level 1, with barriers between logical blocks. We also examined levels 0 and 3, an alternative \(U,\mathrm{CX}\) basis, and compilation without those barriers. The nominal model applies depolarizing strength \(0.001\) to modeled physical one-qubit gates and \(0.01\) to \(\mathrm{CX}\), and independently flips each reported bit with probability \(0.02\). Depolarization partly mixes the quantum state. Readout flips affect the reported bits. The model treats virtual \(R_z\) as noiseless \cite{aernoise}.
+
+\begin{table}[H]
+\centering
+\caption{Ideal success and mean noisy success across all marked states. The gate counts are mean \(\mathrm{CX}\) counts for each compiled construction.}
+\label{tab:baseline}
+\begin{tabular}{r l r r r}
+\toprule
+Qubits & Construction & Ideal success & Noisy success & CX gates \\
+\midrule
+3 & Controlled-X & 94.53\% & 73.06\% & 24 \\
+3 & Parity-phase & 94.53\% & 64.72\% & 40 \\
+4 & Controlled-X & 96.13\% & 45.47\% & 84 \\
+4 & Parity-phase & 96.13\% & 22.04\% & 192 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The noisy gap was \(8.35\) pp at three qubits and \(23.43\) pp at four. Greater exposure to the modeled CX channel helps explain this result. Gate order and other native operations also change between the two builds, so the comparison does not isolate gate count as a cause.
+
+Noisy probabilities come from density-matrix simulation with a readout adjustment applied once. We then draw batches from each distribution to model repeated measurement. Eight checks compared these probabilities with \(32{,}768\) directly simulated measurement shots per condition. The largest per-outcome discrepancy was \(0.00864\), below the \(0.01378\) tolerance for that check. This setup models finite-shot variation at a specified setting. It does not simulate noise drifting during a batch.
+
+\section{Sensitivity to Gate Insertions}
+An edit specifies a boundary between native instructions, a gate, and its wire or wires. Rotations also take a signed angle. Boundary 0 is before the first gate. Boundary \(G\) is after the last of \(G\) gates and before readout. Several inserts at the same boundary execute in the order entered. A compiled index identifies a position in one circuit. Recompiling can change what that index represents.
+
+\subsection{Axis, sign, and position}
+\begin{table}[H]
+\centering
+\caption{Exact ideal loss for four-qubit controlled-X, target \texttt{1011}, at \(0.5\) rad. Each axis has \(2{,}024\) signed wire--boundary candidates. An absolute loss below \(0.1\) pp counts as negligible.}
+\label{tab:axes}
+\begin{tabular}{lrrrrr}
+\toprule
+Axis & Mean loss & SD & Maximum & Improves & Negligible \\
+\midrule
+\(R_x\) & 3.89 pp & 2.46 pp & 8.26 pp & 5.83\% & 7.41\% \\
+\(R_y\) & 5.62 pp & 2.01 pp & 8.26 pp & 0.00\% & 0.79\% \\
+\(R_z\) & 4.02 pp & 2.03 pp & 5.87 pp & 0.00\% & 5.73\% \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+To see why the sign matters, let \(c\) be the clean marked amplitude and \(d\) the marked amplitude with the axis's Pauli operator inserted at the same boundary. If the signed angle is \(\alpha\), the new amplitude is \(c\cos(\alpha/2)-i d\sin(\alpha/2)\). Taking its squared magnitude gives the small-angle expansion
+\[
+ P(\alpha)-P(0)=
+ \alpha\,\operatorname{Im}(c^*d)
+ +\frac{\alpha^2}{4}\bigl(|d|^2-|c|^2\bigr)+O(\alpha^3).
+\]
+Here \(c^*\) is the complex conjugate. The first term reverses sign with the angle. The second does not. At the strongest selected \(R_x\) and \(R_y\) positions, reversing the sign reduced the loss from \(8.26\) to \(3.48\) pp. The selected interior \(R_z\) had a near-zero first-order term and \(5.87\) pp of loss for either sign. Terminal \(R_z\) changes only phases, so it cannot change computational-basis readout probabilities. An earlier phase change can affect later interference.
+
+Figure~\ref{fig:location} shows that large and small losses can occur on the same wire at different boundaries. Figure~\ref{fig:strength} compares the largest observed loss with the median across the whole candidate grid. The median and maximum answer different questions about which axis matters.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=.96\textwidth,height=.34\textheight,keepaspectratio]{position_sensitivity}
+\caption{Signed rotation sensitivity at \(0.5\) rad for four-qubit controlled-X, target \texttt{1011}. The panels show loss by axis, wire, and compiled boundary, using the more damaging sign at each location. Color is the ideal probability difference.}
+\label{fig:location}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=.95\textwidth,height=.24\textheight,keepaspectratio]{rotation_strength}
+\caption{Maximum and median ideal loss over the signed single-insertion grid as absolute angle increases. The primary circuit is four-qubit controlled-X, target \texttt{1011}. Angles are in radians and loss is a probability difference.}
+\label{fig:strength}
+\end{figure}
+
+The fixed integer number of Grover rounds leaves the clean result short of probability one. A favorable coherent change can move the final state closer to the marked outcome, which helps explain the improving \(R_x\) candidates in Table~\ref{tab:axes}.
+
+\subsection{Coherent effects and the added gates}
+At the selected \(R_x\) and \(R_y\) locations, the noise-free unitary insertion into an otherwise noisy circuit cost \(3.514\) pp in success. Translating either insertion into native gates gave \(3.548\) pp of loss. Thus the added gates accounted for about \(0.034\) pp of extra loss in this comparison. A native terminal \(R_y\) followed by its inverse cancelled ideally but still cost about \(0.081\) pp under noise. The discrete-gate grid used one insertion per candidate. Its median ideal loss ranged from \(28.45\) pp for \(S\) to \(95.87\) pp for \(Y\). Those gates have a different resource budget from the bounded rotations.
+
+
+\section{Angular Budgets and Search Strategies}
+\subsection{An ideal bound}
+Let \(B=\sum_j|\alpha_j|\) for the angles \(\alpha_j\) of the inserted Pauli rotations. For a pure input \(\lvert\psi\rangle\), one Pauli rotation about \(A\) has overlap with the original state
+\[
+ \langle\psi|e^{-i\alpha A/2}|\psi\rangle
+   =\cos(\alpha/2)-i\langle A\rangle_\psi\sin(\alpha/2).
+\]
+The expectation \(\langle A\rangle_\psi\) is real, so the squared overlap is at least \(\cos^2(\alpha/2)\). Pure-state trace distance is the square root of one minus that squared overlap, and is therefore at most \(|\sin(\alpha/2)|\leq|\alpha|/2\). A common unitary suffix preserves this distance. Compare circuits that differ by one insertion at a time and sum the distances using the triangle inequality. Measurement of a particular event changes its probability by at most the trace distance \cite{watrous2018}. In particular,
+\[
+ \left|P_{\mathrm{edited}}(w)-P_{\mathrm{clean}}(w)\right|
+ \leq \min\!\left(1,\sum_j|\sin(\alpha_j/2)|\right) \leq \min(1,B/2).
+\]
+The argument holds for ideal circuits under the stated assumptions. It does not include extra physical noise from the edited gates or the sampling error between two independent shot batches. The final run found zero violations across \(360\) sampled cases at tolerance \(10^{-9}\). The largest observed change was \(90.98\%\) of its bound. The proof establishes the bound, and the simulation checks the implementation.
+
+\subsection{Equal candidate budgets}
+A score is one classical evaluation of a candidate's effect on ideal success. The guided search spends part of its budget probing smaller angles before scoring final candidates. The shortlist pair also spends scores on ranking. The greedy triple spends its scores across three stages. The comparison holds angle and score budgets fixed. These counts measure search resources and include the scouting stages. The optimized calculation shares preprocessing, so a score is not a hardware circuit run.
+
+\begin{table}[H]
+\centering
+\caption{Median best ideal loss over 30 search trials at \(B=0.5\) rad. The two columns give the total candidate-score budget.}
+\label{tab:search}
+\begin{tabular}{lrr}
+\toprule
+Method & 25 scores & 200 scores \\
+\midrule
+Random single & 8.26 pp & 8.26 pp \\
+Guided single & 8.26 pp & 8.26 pp \\
+Random pair & 4.97 pp & 6.15 pp \\
+Shortlist pair & 5.08 pp & 8.26 pp \\
+Random triple & 3.57 pp & 4.59 pp \\
+Greedy triple & 4.52 pp & 6.07 pp \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Strong candidates were common in the primary grid. Across axes and signs at \(0.5\) rad, \(792/6{,}072\) candidates reached at least \(90\%\) of the largest loss and \(636/6{,}072\) reached \(95\%\). That is \(13.04\%\) and \(10.47\%\) of the grid. With 25 uniform draws without replacement, the probabilities of hitting these sets are \(96.98\%\) and \(93.75\%\). That density explains why the guided and random single-edit medians were already close to the ceiling. The shortlist pair improved with more scores, while the tested equal-third strategies did worse at this budget.
+
+\subsection{What transfers across builds}
+At \(0.5\) rad the two default four-qubit builds reached the same ideal maxima by axis, with \(2{,}024\) signed candidates per axis for controlled-X and \(2{,}888\) for parity-phase. Mapping an edit from the source circuit by relative progress through a region gives only an approximate correspondence. In one mapped \(R_y\) case, ideal loss held at \(8.26\) pp across the two builds while noisy loss went from \(3.55\) to \(1.35\) pp. At three qubits, a mapped edit dropped from \(9.86\) to \(5.74\) pp in ideal loss after changing to the \(U,\mathrm{CX}\) basis. Equal ideal operators constrain the clean circuit, while boundary-dependent edits probe its internal gate sequence.
+
+\paragraph{Absolute and relative damage.} The absolute loss is the primary measure. As a secondary check, divide the transferred loss by the matching noisy clean success. The \(3.55\) and \(1.35\) pp losses of the mapped four-qubit edit remove \(7.78\%\) of the controlled-X baseline and \(6.09\%\) of the parity-phase baseline, respectively. Since parity-phase starts much lower, it has less room to fall in absolute points. Neither percentage gives a general resilience ranking. We omit the ratio for clean baselines below \(5\%\) because the denominator can make small effects look large.
+
+\section{Noise-Aware Detection}
+\subsection{From a shot histogram to a decision}
+The detector uses total variation distance (TVD). For two distributions \(p,q\) over the possible output strings, it is
+\[
+ \operatorname{TVD}(p,q)=\tfrac12\sum_x |p(x)-q(x)|.
+\]
+For example, \((0.70,0.30)\) and \((0.60,0.40)\) have TVD \(0.10\). For exact distributions TVD is at least the probability difference of any one event, including the marked outcome. The implemented score instead compares finite-shot frequencies with an estimated reference. Sampling variation can hide a small distribution change or create a large score in a clean batch.
+
+For each shot count, \(5{,}000\) clean batches estimate the reference and an independent \(5{,}000\) calibrate the threshold. With \(m\) calibration scores, use the \(\lceil0.95(m+1)\rceil\)-th smallest and flag a strictly larger score. If a clean test score and the calibration scores are exchangeable conditional on the reference, the rank of the test score gives a marginal false-positive bound of \(5\%\). Strict comparison handles ties conservatively. Matching this clean distribution matters more than expecting every individual run to give exactly \(5\%\).
+
+\begin{table}[H]
+\centering
+\caption{Held-out rates against the nominal noisy reference, with 95\% Wilson intervals in percent. There were \(5{,}000\) clean batches and \(2{,}000\) for each other condition.}
+\label{tab:detection}
+\begin{tabularx}{\textwidth}{rYYY}
+\toprule
+Shots & Clean false positives & Selected noisy \(R_y\) edit & Benign noise shift \\
+\midrule
+1,024 & \(4.96\ [4.39,5.60]\) & \(72.50\ [70.50,74.41]\) & \(100\ [99.81,100]\) \\
+4,096 & \(5.52\ [4.92,6.19]\) & \(100\ [99.81,100]\) & \(100\ [99.81,100]\) \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+The edited condition flagged in \(1{,}450/2{,}000\) and \(2{,}000/2{,}000\) batches respectively. The Wilson intervals describe binomial uncertainty for these fixed conditions and calibrated references \cite{wilson1927}. A \(100\%\) observed rate means all tested batches flagged. It does not give certainty for new edits, settings, or batches.
+
+\subsection{Do we need the full distribution?}
+We compared TVD to \(|\hat p(w)-q(w)|\), the absolute change in marked-state frequency. This comparison used a fresh clean reference and new batches drawn from the same simulated distributions as the primary study. Both methods shared that reference and the same calibration and held-out batches. Each fit its own 5\% rank threshold. At \(1{,}024\) shots, the TVD and marked-state thresholds were \(0.05606\) and \(0.03018\). At \(4{,}096\) they were \(0.02811\) and \(0.01561\). The thresholds reflect the clean sampling distribution of each statistic.
+
+\begin{table}[!htbp]
+\centering
+\small
+\caption{Paired detector flags in percent. Each condition uses 2,000 paired batches, except nominal clean, which uses 5,000. The redistribution row is a constructed probability control. The archive contains Wilson intervals and paired counts for all conditions.}
+\label{tab:paired}
+\begin{tabular}{lrrrr}
+\toprule
+ & \multicolumn{2}{c}{1,024 shots} & \multicolumn{2}{c}{4,096 shots}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+Condition & TVD & Marked & TVD & Marked \\
+\midrule
+Nominal clean & 5.58 & 5.74 & 5.30 & 4.68 \\
+Selected \(R_y\), \(0.5\) rad & 73.90 & 62.35 & 100.00 & 99.75 \\
+Selected \(R_z\), \(0.5\) rad & 27.90 & 34.45 & 81.85 & 88.15 \\
+Low-stratum \(R_y\), \(0.5\) rad & 14.00 & 16.15 & 41.30 & 46.95 \\
+Terminal \(R_z\), \(0.5\) rad & 4.95 & 5.75 & 5.35 & 4.30 \\
+Off-target redistribution & 49.30 & 5.40 & 98.55 & 5.05 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+At \(1{,}024\) shots on the selected \(R_y\) edit, 315 batches flagged only under TVD and 84 only under the marked-state score. On the selected \(R_z\) edit, those counts were 118 and 249. Moving \(0.02\) probability between two unmarked bins while holding \(P(w)\) fixed gave \(98.55\%\) TVD flags at \(4{,}096\) shots and \(5.05\%\) marked-state flags. The full histogram helps when changes occur away from the marked outcome. The marked-state score can flag more often for some simulated gate edits because it focuses on one outcome. These comparisons describe the two fitted thresholds and the selected conditions.
+
+\subsection{Calibration cost and variability}
+The primary detector fits a reference with \(5{,}000\) batches and a threshold with another \(5{,}000\). This is equivalent to 10.24 million shots at \(1{,}024\) per batch and 40.96 million at \(4{,}096\). We sampled the known simulator distribution, so these are hypothetical measurement costs. Repeating that protocol on a physical device would require collecting the shot budgets and keeping its behavior stable during calibration.
+
+We fitted 20 independent pairs of detectors per setting at 100, 500, 1,000, and 5,000 batches for each of the two calibration stages. A separate bank of \(3{,}000\) batches per test condition and shot count was held fixed across fits. At \(4{,}096\) shots, the TVD clean flag rate's 10th--90th percentile range shrank from \(2.75\%\) to \(8.89\%\) with 100 batches per stage, to \(4.56\%\) to \(5.30\%\) with \(5{,}000\). The corresponding TVD threshold ranges were \(0.02660\) to \(0.02975\) and \(0.02787\) to \(0.02821\). Detection of the selected strong \(R_y\) edit remained close to \(100\%\). These ranges summarize variation across fits on the same banks. The rank guarantee averages over calibration and test draws under exchangeability. The realized clean flag rate of one fitted detector can differ from \(5\%\).
+
+\subsection{Location sampling and noise drift}
+The headline case in Table~\ref{tab:detection} was chosen from a strong ideal-loss location. The stratified experiment sampled low, middle, and high ideal-loss locations, random interiors, and the measurement boundary, with separately calibrated references for the four size--construction pairs. In three-qubit controlled-X at \(0.1\) rad, the median flag rate of six high-stratum locations rose from \(10.15\%\) at \(1{,}024\) shots to \(29.10\%\) at \(4{,}096\). The six low-stratum locations stayed near \(5\%\) by the same median. At \(0.5\) rad and \(4{,}096\) shots the four-qubit parity-phase high-stratum medians ranged from \(24.43\%\) to \(43.03\%\) across axes. The corresponding controlled-X medians were \(89.20\%\) to \(99.85\%\). Each axis-level median summarizes two locations. A Wilson interval for one location and the spread between locations answer different questions.
+
+The two reference tests can accept ideal only, nominal noise only, both, or neither. The benign gate-and-readout shift was rejected by both in all the reported batches. The systematic SX overrotation had nominal-reference flag rates of \(5.55\%\) and \(5.75\%\). A constructed coherent control mechanism with exactly the same output law as the edit illustrates a stronger limit. Output samples from the same law cannot reveal which mechanism produced them, regardless of shot count.
+
+At twice nominal noise and \(4{,}096\) shots, the old reference flagged every clean batch. Trusted recalibration brought clean flags to \(4.70\%\), while flags for the selected edit were \(63.75\%\). The edit's exact loss also fell from \(3.55\) to \(1.51\) pp. Recalibration fixed the reference mismatch, while the extra noise reduced the signal. Recalibration in this study uses known clean runs.
+
+
+Figures~\ref{fig:detectability} and \ref{fig:shift} show two distinct sources of variation. More shots help resolve some changes at a selected location. A shift in the clean noise model can cause flags even when the circuit is unedited.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=.96\textwidth,height=.25\textheight,keepaspectratio]{detectability}
+\caption{Held-out flag rate versus axis and absolute angle at selected primary-circuit locations. The two panels use \(1{,}024\) and \(4{,}096\) shots and their own nominal thresholds. The color scale is a fraction of batches flagged.}
+\label{fig:detectability}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=.93\textwidth,height=.25\textheight,keepaspectratio]{noise_shift}
+\caption{Held-out flag rates for the clean and edited primary circuit with nominal and trusted shifted calibration at \(1{,}024\) shots. The horizontal scale multiplies all nominal noise parameters. Error bars show the fixed-condition binomial intervals. The \(4{,}096\)-shot comparison discussed in the text is in the CSV.}
+\label{fig:shift}
+\end{figure}
+
+\section{Damage and Detectability}
+Each four-qubit library fixes a total angular budget. We compare the largest exact noisy loss in the library with a candidate that maximizes
+\[
+  \text{loss} - \lambda\,\text{development flag rate}.
+\]
+A weight of \(0.1\) treats a 10 pp reduction in the development flag rate as worth 1 pp less loss. Candidate choices use development batches. We then freeze the choice and estimate its flag rate on fresh batches. The frontier is a comparison within a finite library.
+
+\begin{table}[H]
+\centering
+\caption{Ranges across two independently generated four-qubit libraries per budget, for weight \(0.1\). Loss sacrificed and change in flags are relative to the largest-loss choice in the same library. A negative flag reduction means more held-out flags.}
+\label{tab:tradeoff}
+\begin{tabular}{rrrr}
+\toprule
+Budget & Shots & Loss sacrificed (pp) & Flag-rate reduction (pp) \\
+\midrule
+0.2 rad & 1,024 & 0.16 to 0.40 & \(-0.70\) to 3.50 \\
+0.2 rad & 4,096 & 0.23 to 0.52 & 3.05 to 11.30 \\
+0.5 rad & 1,024 & 2.06 to 2.70 & 30.50 to 59.00 \\
+0.5 rad & 4,096 & 2.58 to 3.33 & 84.50 to 95.10 \\
+1.0 rad & 1,024 & 0.00 to 9.16 & 0.00 to 89.60 \\
+1.0 rad & 4,096 & 0.00 & 0.00 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+At \(0.5\) rad and \(4{,}096\) shots, the two largest-loss choices cost \(2.92\) to \(3.52\) pp. The less detectable choices cost only \(0.20\) to \(0.34\) pp. At \(1.0\) rad and \(4{,}096\) shots, weight \(0.1\) selected the largest-loss candidates in both libraries. A weight of \(0.25\) reduced flags by about \(95\) pp there and gave up \(10.16\) to \(11.28\) pp of loss. In one \(0.2\)-rad library, a lower estimated flag rate on development batches did not produce a lower rate on the held-out batches. The weight, shot count, and available candidates all matter.
+
+The augmented \(0.5\)-rad library also uses candidates from prior searches. At \(4{,}096\) shots, its largest-loss choice lost \(3.55\) pp and flagged in \(100\%\) of held-out batches. The \(0.1\)-weight choice lost \(0.27\) pp and flagged in \(6.40\%\). We report the augmented library separately because those prior searches supplied additional information.
+
+The three-qubit confirmation used 13 candidates at \(0.5\) rad. The largest-loss choice lost \(7.43\) pp and flagged in all held-out batches at both shot counts. The \(0.1\)-weight choice lost \(0.79\) pp and flagged in \(10.15\%\) at \(1{,}024\) shots. At \(4{,}096\) shots its chosen candidate had effectively zero exact loss and flagged in \(4.90\%\). This provides one smaller-circuit example of the same trade-off. It uses one library that includes an ideal-sensitivity winner.
+
+Figure~\ref{fig:tradeoff} shows where the development-selected candidates fall when evaluated on held-out batches. A shift in held-out flags can come with a substantial reduction in damage, as Table~\ref{tab:tradeoff} quantifies.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=.82\textwidth,height=.60\textheight,keepaspectratio]{damage_detectability}
+\caption{Exact noisy loss versus held-out flag rate for the two random libraries at each angle budget. Columns use different shot counts. Highlighted candidates lie on the development-estimated frontier of their library. Error bars describe held-out flags for fixed candidates.}
+\label{fig:tradeoff}
+\end{figure}
+
+\section{Circuit Integrity and Recovery}
+\subsection{What each check measures}
+A structural fingerprint compares ordered gates, wires, and parameters against an independently trusted expected digest. It identified the edited sequence without using measurement shots. It can only verify the representation at the point where it is checked. TVD can use existing measurement batches to identify output anomalies once the reference is calibrated.
+
+A mirror diagnostic prepares an input with \(V\), runs the tested circuit \(\widetilde U\), applies the independently trusted clean inverse \(U^\dagger\), and undoes the preparation. Its return operation is \(V^\dagger U^\dagger \widetilde U V\). A clean ideal circuit returns to zero. For an input-side \(R_z\), ideal return was \(100\%\) with zero input and \(84.84\%\) with uniform input. The edit adds only a common phase to the zero state in this example. Each preparation has its own calibration under noise. We use mirrored circuits as a diagnostic inspired by mirror benchmarking \cite{proctor2022}.
+
+For the selected four-qubit edit at \(4{,}096\) shots, the three mirrors flagged \(45.15\%\) to \(52.05\%\). They added \(364\) to \(404\) native operations compared with the circuit under test and used a separate \(4{,}096\)-shot batch per input. In the three-qubit selected pair, the zero and uniform mirrors flagged \(61.15\%\) and \(94.15\%\). The tests provide input-dependent evidence and incur their own depth and shot costs.
+
+\subsection{Reversing an edit and rebuilding}
+\begin{table}[H]
+\centering
+\caption{Exact noisy marked-state success. A dash indicates that the focused three-qubit confirmation did not include that inverse error.}
+\label{tab:mitigation}
+\begin{tabularx}{\textwidth}{YYYY}
+\toprule
+Circuit path & 4q primary rotation & 3q selected rotation & 3q selected pair \\
+\midrule
+Trusted clean & 45.61\% & 73.14\% & 73.14\% \\
+Edited & 42.06\% & 65.71\% & 69.95\% \\
+Known inverse & 45.53\% & 73.00\% & 72.83\% \\
+Incorrect inverse angle & 44.38\% & -- & -- \\
+Correct inverse at wrong position & 34.34\% & -- & -- \\
+Trusted rebuild & 45.61\% & 73.14\% & 73.14\% \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+An inverse placed next to a known edit cancels the coherent change. Moving it past other gates can spoil that cancellation because the operations need not commute. In the four-qubit case the correctly placed inverse recovered about \(97.7\%\) of the noisy loss. The wrong-position inverse left success even lower than the edited path. Known inversion restored ideal success in all three cases in Table~\ref{tab:mitigation}. Its extra native gates still introduced noise. For the four-qubit example it added ten native gates over clean while scheduled depth stayed flat. Rebuilding restored the exact modeled clean baseline and requires a trustworthy circuit source, compiler, and execution path.
+
+Figure~\ref{fig:recovery} shows the separation between recovery of search success and the mirror's input-dependent flag rate. The figure includes the phase, bit, and multi-edit cases in addition to the selected rotation in Table~\ref{tab:mitigation}. A passing mirror check leaves open changes that are invisible to its preparation and measurement.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=.96\textwidth,height=.29\textheight,keepaspectratio]{mitigation}
+\caption{Primary circuit integrity and recovery. The left panel shows noisy marked-state success by path. The right panel shows mirror flag rates by preparation at \(4{,}096\) shots with fixed-condition intervals.}
+\label{fig:recovery}
+\end{figure}
+
+\section{Conclusion and Limitations}
+\textbf{RQ1.} The mathematical amplification law and ideal angular bound hold under their stated assumptions. The experiments expose what depends on the actual compiled implementation. Equivalent circuits differed in noisy baseline and in measured loss from mapped edits. At the primary setting \(R_y\) led the average, \(R_x\) and \(R_y\) shared the maximum, and some \(R_x\) insertions improved success.
+
+\textbf{RQ2.} More shots improved detection for the selected edit. Benign mismatch also produced flags. In the paired comparison, TVD detected the off-target control, while the targeted statistic flagged more of the selected \(R_z\) batches. Both conclusions depend on the tested thresholds and distributions. Trusted recalibration restored benign flag rates near the nominal target.
+
+\textbf{RQ3.} The selected four-qubit noisy success recovered from \(42.06\%\) to \(45.53\%\) with the known inverse and \(45.61\%\) with trusted rebuild. The same inverse at the wrong position lowered success to \(34.34\%\). A fingerprint verifies a sequence against a trusted digest, while a mirror verifies a return behavior for a chosen input. The former needs independent authentication of the expected digest, and the latter tests only that behavior. None of the observed flag rates establishes intent from a histogram.
+
+The study uses small registers, two constructions, known targets, and simplified noise. Most advanced experiments center on one four-qubit target, with selected locations in the detailed noisy scans and a focused check on one three-qubit target. The calibration study quantifies fit variability in the simulator. It does not measure calibration cost or drift on hardware. A different gate layout, noise channel, target, or library can change the results. Wilson intervals quantify repeated batches for a fixed condition, while location summaries describe the sampled edits. Finite libraries limit statements about the best possible candidate. We did not run experiments on hardware.
+
+\section*{Reproduction and Evidence}
+The final full-mode run of \path{Quantum_Zero_Day.ipynb} produced \path{grover_results_full.zip} with 79 numerical and figure files plus the manifest. The archive includes the paired detector comparison, the calibration-size experiment, and the three-qubit confirmation. The main seed was 42, with seed components 1010 for the three-qubit confirmation and 1011 for the detector comparison. The run used Qiskit 2.4.0, Aer 0.17.2, and NumPy 2.4.6. All 59 recorded validation rows passed. The checks cover operator equivalence, simulation controls, angular budgets, score accounting, development-based selection, matched baselines, Wilson intervals, and paired detector counts.
+
+\begin{table}[H]
+\centering
+\caption{Main result files in the final archive.}
+\label{tab:evidence}
+\begin{tabularx}{\textwidth}{lY}
+\toprule
+Question & CSV files \\
+\midrule
+How do builds and axes compare? & \path{baselines.csv}, \path{rotation_summary.csv}, \path{generalization.csv} \\
+What changes under matched budgets? & \path{rotation_bound.csv}, \path{search_strategy_summary.csv}, \path{tradeoff_paired_comparison.csv} \\
+Which outcomes trigger the detector? & \path{condition_differentiation.csv}, \path{stratified_detection_by_axis.csv}, \path{noise_shifts.csv} \\
+What can we verify or recover? & \path{mirror.csv}, \path{mitigation.csv}, \path{confirmation_3q_recovery.csv} \\
+What do the two detectors see? & \path{detector_baseline.csv}, \path{detector_baseline_paired.csv}, \path{calibration_size_summary.csv} \\
+What passed the final checks? & \path{research_findings.csv}, \path{validation_summary.csv} \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\appendix
+\section{Short Live Demonstration}
+Use \texttt{MODE = "demo"} in the notebook. Start with three qubits and target \texttt{101}. Run the clean case to explain the difference between exact and sampled success. Then try a final \(R_z\) to show a changed gate sequence with unchanged ideal readout. Move to an interior edit to show how later interference can change the histogram. The notebook accepts a range of valid boundaries and multiple edits.
+
+Use the benign noise shift example to compare noise-shift loss with modification loss. With no edit, the matched-noise modification loss is zero within tolerance, even if the nominal detector flags the batch. Finish with known-inverse correction and trusted rebuild. Compare their exact success and structural match to explain what each restores.
+
+\begin{thebibliography}{99}
+\bibitem{grover1996}
+L.~K. Grover.
+A fast quantum mechanical algorithm for database search.
+\emph{Proceedings of STOC}, pp.~212--219, 1996.
+\url{https://doi.org/10.1145/237814.237866}.
+
+\bibitem{aernoise}
+Qiskit Aer.
+Building noise models.
+\url{https://qiskit.github.io/qiskit-aer/tutorials/3_building_noise_models.html}.
+
+\bibitem{watrous2018}
+J.~Watrous.
+\emph{The Theory of Quantum Information}.
+Cambridge University Press, 2018, chapters 3--4.
+\url{https://jhwatrous.github.io/books-and-courses.html}.
+
+\bibitem{wilson1927}
+E.~B. Wilson.
+Probable inference, the law of succession, and statistical inference.
+\emph{Journal of the American Statistical Association}, 22(158):209--212, 1927.
+\url{https://www.jstor.org/stable/2276774}.
+
+\bibitem{preskill2018}
+J.~Preskill.
+Quantum computing in the NISQ era and beyond.
+\emph{Quantum}, 2:79, 2018.
+\url{https://doi.org/10.22331/q-2018-08-06-79}.
+
+\bibitem{wallman2016}
+J.~J. Wallman and J.~Emerson.
+Noise tailoring for scalable quantum computation via randomized compiling.
+\emph{Physical Review A}, 94:052325, 2016.
+\url{https://doi.org/10.1103/PhysRevA.94.052325}.
+
+\bibitem{das2025}
+S.~Das and S.~Ghosh.
+Secure quantum circuit compilation methodology for untrusted compilers.
+\emph{IEEE International Conference on Quantum Computing and Engineering}, pp.~2191--2201, 2025.
+\url{https://doi.org/10.1109/QCE65121.2025.00239}.
+
+\bibitem{burgholzer2021}
+L.~Burgholzer and R.~Wille.
+Advanced equivalence checking for quantum circuits.
+\emph{IEEE Transactions on Computer-Aided Design of Integrated Circuits and Systems}, 40(9):1810--1824, 2021.
+\url{https://doi.org/10.1109/TCAD.2020.3032630}.
+
+\bibitem{angelopoulos2023}
+A.~N. Angelopoulos and S.~Bates.
+Conformal prediction: A gentle introduction.
+\emph{Foundations and Trends in Machine Learning}, 16(4):494--591, 2023.
+\url{https://doi.org/10.1561/2200000101}.
+
+\bibitem{proctor2022}
+T.~Proctor et al.
+Scalable randomized benchmarking of quantum computers using mirror circuits.
+\emph{Physical Review Letters}, 129:150502, 2022.
+\url{https://doi.org/10.1103/PhysRevLett.129.150502}.
+\end{thebibliography}
+\end{document}
+
